@@ -11,7 +11,8 @@
         p.subtitle { color: #666; font-size: 14px; margin-bottom: 25px; }
         label { display: block; font-weight: 600; margin: 18px 0 6px; font-size: 14px; color: #222; }
         select, input, textarea.input-code { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; box-sizing: border-box; font-family: inherit; }
-        textarea.input-code { height: 110px; font-family: monospace; font-size: 12px; resize: vertical; }
+        textarea.input-code { height: 120px; font-family: monospace; font-size: 12px; resize: vertical; }
+        textarea.input-text { width: 100%; height: 150px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; box-sizing: border-box; font-family: inherit; resize: vertical; line-height: 1.5; }
         .row { display: flex; gap: 15px; }
         .row > div { flex: 1; }
         .hidden { display: none !important; }
@@ -37,6 +38,7 @@
                 <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique</option>
                 <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document</option>
                 <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte</option>
+                <option value="texte" data-emoji="📝" data-titre="Lire l'intégralité de l'encadré" data-hauteur="0">📝 Encadré texte (aperçu 3 lignes)</option>
             </select>
         </div>
         <div>
@@ -55,6 +57,12 @@
     <div id="zoneHtml">
         <label for="embedCode">2. Collez le code HTML à intégrer (&lt;iframe...&gt;)</label>
         <textarea class="input-code" id="embedCode" placeholder='<iframe src="https://..." width="100%" height="600"></iframe>'></textarea>
+    </div>
+
+    <!-- ZONE TEXTE LIBRE -->
+    <div id="zoneTexte" class="hidden">
+        <label for="textContent">2. Collez votre texte ici (les 3 premières lignes resteront visibles)</label>
+        <textarea class="input-text" id="textContent" placeholder="Collez ici votre encadré, extrait ou citation..."></textarea>
     </div>
 
     <div class="row">
@@ -83,14 +91,20 @@ function mettreAJourChamps() {
     document.getElementById('customTitle').value = opt.getAttribute('data-titre');
     document.getElementById('hauteurInput').value = opt.getAttribute('data-hauteur');
 
+    document.getElementById('zonePodcast').classList.add('hidden');
+    document.getElementById('zoneHtml').classList.add('hidden');
+    document.getElementById('zoneTexte').classList.add('hidden');
+    document.getElementById('blocHauteur').classList.add('hidden');
+
     if (type === 'podcast') {
         document.getElementById('zonePodcast').classList.remove('hidden');
-        document.getElementById('zoneHtml').classList.add('hidden');
-        document.getElementById('blocHauteur').classList.add('hidden');
         document.getElementById('labelSource').textContent = "3. Lien en bas du lecteur";
         document.getElementById('sourceUrl').value = "https://l.linforme.com/podcast";
+    } else if (type === 'texte') {
+        document.getElementById('zoneTexte').classList.remove('hidden');
+        document.getElementById('labelSource').textContent = "3. Lien source en bas (optionnel)";
+        document.getElementById('sourceUrl').value = "";
     } else {
-        document.getElementById('zonePodcast').classList.add('hidden');
         document.getElementById('zoneHtml').classList.remove('hidden');
         document.getElementById('blocHauteur').classList.remove('hidden');
         document.getElementById('labelSource').textContent = "4. Lien source en bas (optionnel)";
@@ -106,105 +120,160 @@ function genererEtCopier() {
     var titre = document.getElementById('customTitle').value.trim() || opt.getAttribute('data-titre');
     var hauteur = parseInt(document.getElementById('hauteurInput').value, 10) || 600;
     var sourceUrl = document.getElementById('sourceUrl').value.trim();
-    var cleanEmbed = "";
-    var texteLien = "Ouvrir en plein écran dans un nouvel onglet ↗";
+    var uid = 'encart_' + Math.floor(Math.random() * 1000000);
+    var titreEchappe = titre.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    var codeFinal = "";
 
-    if (type === 'podcast') {
-        var podId = document.getElementById('podcastId').value.trim();
-        if (!podId) {
-            alert("Veuillez saisir le numéro du player podcast (ex: 3123821).");
-            return;
-        }
-        texteLien = "Découvrez comment écouter tous nos Audios";
-        cleanEmbed = '<iframe src="https://playerbeta.octopus.saooti.com/miniplayer/large/' + podId + '?distributorId=c7ab55a4-10b5-4099-a0bc-3e96362afe9a&color=0d346d&theme=ffffff&article=false&wave=false" width="100%" height="140px" scrolling="no" style="border:none; display:block;" allow="clipboard-read; clipboard-write; autoplay"></iframe>';
-    } else {
-        var rawEmbed = document.getElementById('embedCode').value.trim();
-        if (!rawEmbed) {
-            alert("Veuillez coller un code HTML dans la case n°2.");
+    // =========================================================================
+    // CAS 1 : ENCART TEXTE AVEC FOND GRIS (#d3d3d3) + APERÇU 3 LIGNES + FONDU
+    // =========================================================================
+    if (type === 'texte') {
+        var rawText = document.getElementById('textContent').value.trim();
+        if (!rawText) {
+            alert("Veuillez coller un texte dans la case n°2.");
             return;
         }
 
-        if (!sourceUrl && rawEmbed.indexOf('documentcloud.org') !== -1) {
-            var match = rawEmbed.match(/src="([^"]+)"/);
-            if (match) {
-                sourceUrl = match[1].replace('embed.documentcloud.org', 'www.documentcloud.org').replace('/?embed=1', '/');
+        // Conversion propre des retours à la ligne en HTML
+        var formattedText = rawText
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\n/g, '<br>');
+
+        var footerTextHTML = sourceUrl
+            ? '<div class="encart-footer"><a href="' + sourceUrl + '" target="_blank" rel="noopener">Consulter la source ↗</a></div>'
+            : '';
+
+        codeFinal = '<!-- DÉBUT ENCART TEXTE PLIABLE -->\n' +
+            '<style>\n' +
+            '#' + uid + ' { border: 1px solid #c4c4c4; border-radius: 8px; overflow: hidden; background: #d3d3d3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 16px 0; }\n' +
+            '#' + uid + ' .toggle-btn { width: 100%; padding: 10px 14px; background: #0d346d; color: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }\n' +
+            '#' + uid + ' .toggle-btn:hover { background: #0a2850; }\n' +
+            '#' + uid + ' .text-wrapper { position: relative; max-height: 92px; overflow: hidden; padding: 16px 20px; font-size: 14.5px; line-height: 1.55; color: #111; background: #d3d3d3; transition: max-height 0.4s ease; cursor: pointer; }\n' +
+            '#' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 48px; background: linear-gradient(transparent, #d3d3d3); pointer-events: none; transition: opacity 0.3s; }\n' +
+            '#' + uid + ' .text-wrapper.show { max-height: 4000px; cursor: default; }\n' +
+            '#' + uid + ' .text-wrapper.show::after { opacity: 0; }\n' +
+            '#' + uid + ' .encart-footer { padding: 10px 20px; font-size: 13px; border-top: 1px solid #bdbdbd; background: #c9c9c9; }\n' +
+            '#' + uid + ' .encart-footer a { color: #0d346d; font-weight: 500; text-decoration: none; }\n' +
+            '#' + uid + ' .encart-footer a:hover { text-decoration: underline; }\n' +
+            '</style>\n' +
+            '<div id="' + uid + '">\n' +
+            '    <button type="button" class="toggle-btn" onclick="var w = this.nextElementSibling; var open = w.classList.toggle(\'show\'); this.querySelector(\'.txt\').textContent = open ? \'Réduire le texte\' : \'' + titreEchappe + '\';">\n' +
+            '        <span>' + emoji + '</span>\n' +
+            '        <span class="txt">' + titre + '</span>\n' +
+            '    </button>\n' +
+            '    <div class="text-wrapper" onclick="if(!this.classList.contains(\'show\')){ this.classList.add(\'show\'); this.previousElementSibling.querySelector(\'.txt\').textContent = \'Réduire le texte\'; }">\n' +
+            '        ' + formattedText + '\n' +
+            '    </div>\n' +
+            '    ' + footerTextHTML + '\n' +
+            '</div>\n' +
+            '<!-- FIN ENCART TEXTE PLIABLE -->';
+    }
+    // =========================================================================
+    // CAS 2 : PODCAST OU HTML / IFRAME
+    // =========================================================================
+    else {
+        var cleanEmbed = "";
+        var texteLien = "Ouvrir en plein écran dans un nouvel onglet ↗";
+
+        if (type === 'podcast') {
+            var podId = document.getElementById('podcastId').value.trim();
+            if (!podId) {
+                alert("Veuillez saisir le numéro du player podcast (ex: 3123821).");
+                return;
+            }
+            texteLien = "Découvrez comment écouter tous nos Audios";
+            cleanEmbed = '<iframe src="https://playerbeta.octopus.saooti.com/miniplayer/large/' + podId + '?distributorId=c7ab55a4-10b5-4099-a0bc-3e96362afe9a&color=0d346d&theme=ffffff&article=false&wave=false" width="100%" height="140px" scrolling="no" style="border:none; display:block;" allow="clipboard-read; clipboard-write; autoplay"></iframe>';
+        } else {
+            var rawEmbed = document.getElementById('embedCode').value.trim();
+            if (!rawEmbed) {
+                alert("Veuillez coller un code HTML dans la case n°2.");
+                return;
+            }
+            if (rawEmbed.indexOf('DÉBUT ENCART') !== -1) {
+                alert("⚠️ Attention : vous avez collé un encart déjà généré ! Collez uniquement le code source (ex: <iframe...>).");
+                return;
+            }
+
+            if (!sourceUrl && rawEmbed.indexOf('documentcloud.org') !== -1) {
+                var match = rawEmbed.match(/src="([^"]+)"/);
+                if (match) {
+                    sourceUrl = match[1].replace('embed.documentcloud.org', 'www.documentcloud.org').replace('/?embed=1', '/');
+                }
+            }
+
+            cleanEmbed = rawEmbed;
+            if (cleanEmbed.indexOf('<iframe') === 0) {
+                cleanEmbed = cleanEmbed
+                    .replace(/\swidth="[^"]*"/gi, '')
+                    .replace(/\sheight="[^"]*"/gi, '')
+                    .replace(/\sstyle="[^"]*"/gi, '')
+                    .replace('<iframe', '<iframe class="encart-iframe"');
             }
         }
 
-        cleanEmbed = rawEmbed;
-        if (cleanEmbed.indexOf('<iframe') === 0) {
-            cleanEmbed = cleanEmbed
-                .replace(/\swidth="[^"]*"/gi, '')
-                .replace(/\sheight="[^"]*"/gi, '')
-                .replace(/\sstyle="[^"]*"/gi, '')
-                .replace('<iframe', '<iframe class="encart-iframe"');
-        }
+        var texteFermer = (type === 'podcast') ? 'Masquer le lecteur' : 'Masquer';
+
+        var mobileHelperHTML = (type !== 'podcast')
+            ? '<div class="encart-mobile-bar">' +
+                '<span class="mb-label">📱 Vue réduite</span>' +
+                '<button type="button" class="mb-fs-btn" onclick="var c = document.getElementById(\'' + uid + '\'); var isFs = c.classList.toggle(\'is-fullscreen\'); document.body.style.overflow = isFs ? \'hidden\' : \'\'; this.textContent = isFs ? \'✕ Fermer le plein écran\' : \'⛶ Agrandir\'; this.previousElementSibling.textContent = isFs ? \'' + titreEchappe + '\' : \'📱 Vue réduite\';">⛶ Agrandir</button>' +
+              '</div>'
+            : '';
+
+        var footerHTML = sourceUrl
+            ? '<div class="encart-footer"><a href="' + sourceUrl + '" target="_blank" rel="noopener">' + texteLien + '</a></div>'
+            : '';
+
+        var mobileCSS = (type === 'podcast')
+            ? ''
+            : '@media (max-width: 640px) {\n' +
+              '  #' + uid + ' .encart-wrapper.show { max-height: 85vh; }\n' +
+              '  #' + uid + ' .encart-iframe { height: 65vh !important; }\n' +
+              '  #' + uid + ' .encart-mobile-bar { display: flex; }\n' +
+              '}\n' +
+              '#' + uid + '.is-fullscreen { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 999999 !important; margin: 0 !important; border-radius: 0 !important; border: none !important; display: flex !important; flex-direction: column !important; background: #fff !important; }\n' +
+              '#' + uid + '.is-fullscreen .toggle-btn { display: none !important; }\n' +
+              '#' + uid + '.is-fullscreen .encart-wrapper { max-height: none !important; flex: 1 !important; display: flex !important; flex-direction: column !important; visibility: visible !important; }\n' +
+              '#' + uid + '.is-fullscreen .encart-mobile-bar { display: flex !important; background: #0d346d !important; color: #fff !important; padding: 12px 16px !important; border-bottom: none !important; }\n' +
+              '#' + uid + '.is-fullscreen .mb-label { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }\n' +
+              '#' + uid + '.is-fullscreen .mb-fs-btn { background: #fff !important; color: #0d346d !important; padding: 6px 12px !important; font-size: 13px !important; }\n' +
+              '#' + uid + '.is-fullscreen .encart-content { flex: 1 !important; pointer-events: auto !important; height: 100% !important; }\n' +
+              '#' + uid + '.is-fullscreen .encart-iframe { height: 100% !important; }\n' +
+              '#' + uid + '.is-fullscreen .encart-footer { display: none !important; }';
+
+        codeFinal = '<!-- DÉBUT ENCART PLIABLE -->\n' +
+            '<style>\n' +
+            '#' + uid + ' { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background: #f8f9fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 16px 0; }\n' +
+            '#' + uid + ' .toggle-btn { width: 100%; padding: 10px 12px; background: #0d346d; color: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }\n' +
+            '#' + uid + ' .toggle-btn:hover { background: #0a2850; }\n' +
+            '#' + uid + ' .toggle-btn.active { border-bottom: 1px solid #e0e0e0; }\n' +
+            '#' + uid + ' .encart-wrapper { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; background: white; visibility: hidden; }\n' +
+            '#' + uid + ' .encart-wrapper.show { max-height: ' + (hauteur + 180) + 'px; visibility: visible; }\n' +
+            '#' + uid + ' .encart-content { pointer-events: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }\n' +
+            '#' + uid + ' .encart-wrapper.show .encart-content { pointer-events: auto; }\n' +
+            '#' + uid + ' .encart-iframe { width: 100%; height: ' + hauteur + 'px; border: none; display: block; }\n' +
+            '#' + uid + ' .encart-mobile-bar { display: none; justify-content: space-between; align-items: center; padding: 8px 12px; background: #eef3f9; border-bottom: 1px solid #d0dceb; font-size: 12px; color: #0d346d; }\n' +
+            '#' + uid + ' .mb-fs-btn { background: #0d346d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px; font-family: inherit; }\n' +
+            '#' + uid + ' .encart-footer { padding: 12px 20px; font-size: 13px; color: #333; border-top: 1px solid #e0e0e0; background: #f8f9fa; }\n' +
+            '#' + uid + ' .encart-footer a { color: #0d346d; font-weight: 500; text-decoration: none; }\n' +
+            '#' + uid + ' .encart-footer a:hover { text-decoration: underline; }\n' +
+            mobileCSS + '\n' +
+            '</style>\n' +
+            '<div id="' + uid + '">\n' +
+            '    <button type="button" class="toggle-btn" onclick="var w = this.nextElementSibling; var open = w.classList.toggle(\'show\'); this.classList.toggle(\'active\', open); this.querySelector(\'.txt\').textContent = open ? \'' + texteFermer + '\' : \'' + titreEchappe + '\';">\n' +
+            '        <span>' + emoji + '</span>\n' +
+            '        <span class="txt">' + titre + '</span>\n' +
+            '    </button>\n' +
+            '    <div class="encart-wrapper">\n' +
+            '        ' + mobileHelperHTML + '\n' +
+            '        <div class="encart-content">' + cleanEmbed + '</div>\n' +
+            '        ' + footerHTML + '\n' +
+            '    </div>\n' +
+            '</div>\n' +
+            '<!-- FIN ENCART PLIABLE -->';
     }
-
-    var uid = 'encart_' + Math.floor(Math.random() * 1000000);
-    var titreEchappe = titre.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    var texteFermer = (type === 'podcast') ? 'Masquer le lecteur' : 'Masquer';
-
-    // Barre mobile avec bouton plein écran interne (sans quitter le site)
-    var mobileHelperHTML = (type !== 'podcast')
-        ? '<div class="encart-mobile-bar">' +
-            '<span class="mb-label">📱 Vue réduite</span>' +
-            '<button type="button" class="mb-fs-btn" onclick="var c = document.getElementById(\'' + uid + '\'); var isFs = c.classList.toggle(\'is-fullscreen\'); document.body.style.overflow = isFs ? \'hidden\' : \'\'; this.textContent = isFs ? \'✕ Fermer le plein écran\' : \'⛶ Agrandir\'; this.previousElementSibling.textContent = isFs ? \'' + titreEchappe + '\' : \'📱 Vue réduite\';">⛶ Agrandir</button>' +
-          '</div>'
-        : '';
-
-    var footerHTML = sourceUrl
-        ? '<div class="encart-footer"><a href="' + sourceUrl + '" target="_blank" rel="noopener">' + texteLien + '</a></div>'
-        : '';
-
-    // Règles CSS spécifiques au mobile : hauteur adaptée, lien du bas conservé hors plein écran, et mode plein écran interne
-    var mobileCSS = (type === 'podcast')
-        ? ''
-        : '@media (max-width: 640px) {\n' +
-          '  #' + uid + ' .encart-wrapper.show { max-height: 85vh; }\n' +
-          '  #' + uid + ' .encart-iframe { height: 65vh !important; }\n' +
-          '  #' + uid + ' .encart-mobile-bar { display: flex; }\n' +
-          '}\n' +
-          '#' + uid + '.is-fullscreen { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 999999 !important; margin: 0 !important; border-radius: 0 !important; border: none !important; display: flex !important; flex-direction: column !important; background: #fff !important; }\n' +
-          '#' + uid + '.is-fullscreen .toggle-btn { display: none !important; }\n' +
-          '#' + uid + '.is-fullscreen .encart-wrapper { max-height: none !important; flex: 1 !important; display: flex !important; flex-direction: column !important; visibility: visible !important; }\n' +
-          '#' + uid + '.is-fullscreen .encart-mobile-bar { display: flex !important; background: #0d346d !important; color: #fff !important; padding: 12px 16px !important; border-bottom: none !important; }\n' +
-          '#' + uid + '.is-fullscreen .mb-label { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }\n' +
-          '#' + uid + '.is-fullscreen .mb-fs-btn { background: #fff !important; color: #0d346d !important; padding: 6px 12px !important; font-size: 13px !important; }\n' +
-          '#' + uid + '.is-fullscreen .encart-content { flex: 1 !important; pointer-events: auto !important; height: 100% !important; }\n' +
-          '#' + uid + '.is-fullscreen .encart-iframe { height: 100% !important; }\n' +
-          '#' + uid + '.is-fullscreen .encart-footer { display: none !important; }';
-
-    var codeFinal = '<!-- DÉBUT ENCART PLIABLE -->\n' +
-        '<style>\n' +
-        '#' + uid + ' { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background: #f8f9fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 16px 0; }\n' +
-        '#' + uid + ' .toggle-btn { width: 100%; padding: 10px 12px; background: #0d346d; color: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }\n' +
-        '#' + uid + ' .toggle-btn:hover { background: #0a2850; }\n' +
-        '#' + uid + ' .toggle-btn.active { border-bottom: 1px solid #e0e0e0; }\n' +
-        '#' + uid + ' .encart-wrapper { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; background: white; visibility: hidden; }\n' +
-        '#' + uid + ' .encart-wrapper.show { max-height: ' + (hauteur + 180) + 'px; visibility: visible; }\n' +
-        '#' + uid + ' .encart-content { pointer-events: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }\n' +
-        '#' + uid + ' .encart-wrapper.show .encart-content { pointer-events: auto; }\n' +
-        '#' + uid + ' .encart-iframe { width: 100%; height: ' + hauteur + 'px; border: none; display: block; }\n' +
-        '#' + uid + ' .encart-mobile-bar { display: none; justify-content: space-between; align-items: center; padding: 8px 12px; background: #eef3f9; border-bottom: 1px solid #d0dceb; font-size: 12px; color: #0d346d; }\n' +
-        '#' + uid + ' .mb-fs-btn { background: #0d346d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px; font-family: inherit; }\n' +
-        '#' + uid + ' .encart-footer { padding: 12px 20px; font-size: 13px; color: #333; border-top: 1px solid #e0e0e0; background: #f8f9fa; }\n' +
-        '#' + uid + ' .encart-footer a { color: #0d346d; font-weight: 500; text-decoration: none; }\n' +
-        '#' + uid + ' .encart-footer a:hover { text-decoration: underline; }\n' +
-        mobileCSS + '\n' +
-        '</style>\n' +
-        '<div id="' + uid + '">\n' +
-        '    <button type="button" class="toggle-btn" onclick="var w = this.nextElementSibling; var open = w.classList.toggle(\'show\'); this.classList.toggle(\'active\', open); this.querySelector(\'.txt\').textContent = open ? \'' + texteFermer + '\' : \'' + titreEchappe + '\';">\n' +
-        '        <span>' + emoji + '</span>\n' +
-        '        <span class="txt">' + titre + '</span>\n' +
-        '    </button>\n' +
-        '    <div class="encart-wrapper">\n' +
-        '        ' + mobileHelperHTML + '\n' +
-        '        <div class="encart-content">' + cleanEmbed + '</div>\n' +
-        '        ' + footerHTML + '\n' +
-        '    </div>\n' +
-        '</div>\n' +
-        '<!-- FIN ENCART PLIABLE -->';
 
     var textarea = document.getElementById('resultat');
     textarea.value = codeFinal;
