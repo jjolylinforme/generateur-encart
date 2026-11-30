@@ -38,11 +38,11 @@
                 <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique</option>
                 <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document</option>
                 <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte</option>
-                <option value="texte" data-emoji="📝" data-titre="Lire l'intégralité de l'encadré" data-hauteur="0">📝 Encadré texte (aperçu 3 lignes)</option>
+                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0">📝 Encadré texte (aperçu 3 lignes)</option>
             </select>
         </div>
         <div>
-            <label for="customTitle">Texte du bouton (modifiable)</label>
+            <label for="customTitle" id="labelTitre">Texte du bouton (modifiable)</label>
             <input type="text" id="customTitle" value="Consulter le tableau">
         </div>
     </div>
@@ -61,8 +61,8 @@
 
     <!-- ZONE TEXTE LIBRE -->
     <div id="zoneTexte" class="hidden">
-        <label for="textContent">2. Collez votre texte ici (les 3 premières lignes resteront visibles)</label>
-        <textarea class="input-text" id="textContent" placeholder="Collez ici votre encadré, extrait ou citation..."></textarea>
+        <label for="textContent">2. Collez le corps du texte (sans répéter le titre)</label>
+        <textarea class="input-text" id="textContent" placeholder="Collez ici le texte de votre encadré..."></textarea>
     </div>
 
     <div class="row">
@@ -98,15 +98,21 @@ function mettreAJourChamps() {
 
     if (type === 'podcast') {
         document.getElementById('zonePodcast').classList.remove('hidden');
+        document.getElementById('labelTitre').textContent = "Texte du bouton (modifiable)";
+        document.getElementById('customTitle').placeholder = "";
         document.getElementById('labelSource').textContent = "3. Lien en bas du lecteur";
         document.getElementById('sourceUrl').value = "https://l.linforme.com/podcast";
     } else if (type === 'texte') {
         document.getElementById('zoneTexte').classList.remove('hidden');
+        document.getElementById('labelTitre').textContent = "Titre de l'encadré (en gras, optionnel)";
+        document.getElementById('customTitle').placeholder = "Ex : Soutien d'un autre converti";
         document.getElementById('labelSource').textContent = "3. Lien source en bas (optionnel)";
         document.getElementById('sourceUrl').value = "";
     } else {
         document.getElementById('zoneHtml').classList.remove('hidden');
         document.getElementById('blocHauteur').classList.remove('hidden');
+        document.getElementById('labelTitre').textContent = "Texte du bouton (modifiable)";
+        document.getElementById('customTitle').placeholder = "";
         document.getElementById('labelSource').textContent = "4. Lien source en bas (optionnel)";
         document.getElementById('sourceUrl').value = "";
     }
@@ -117,15 +123,14 @@ function genererEtCopier() {
     var opt = select.options[select.selectedIndex];
     var type = opt.value;
     var emoji = opt.getAttribute('data-emoji');
-    var titre = document.getElementById('customTitle').value.trim() || opt.getAttribute('data-titre');
+    var titre = document.getElementById('customTitle').value.trim();
     var hauteur = parseInt(document.getElementById('hauteurInput').value, 10) || 600;
     var sourceUrl = document.getElementById('sourceUrl').value.trim();
     var uid = 'encart_' + Math.floor(Math.random() * 1000000);
-    var titreEchappe = titre.replace(/'/g, "\\'").replace(/"/g, '&quot;');
     var codeFinal = "";
 
     // =========================================================================
-    // CAS 1 : ENCART TEXTE AVEC FOND GRIS (#d3d3d3) + APERÇU 3 LIGNES + FONDU
+    // CAS 1 : ENCART TEXTE ÉPURÉ (SANS BANDEAU BLEU, FOND GRIS #d3d3d3)
     // =========================================================================
     if (type === 'texte') {
         var rawText = document.getElementById('textContent').value.trim();
@@ -134,39 +139,43 @@ function genererEtCopier() {
             return;
         }
 
-        // Conversion propre des retours à la ligne en HTML
         var formattedText = rawText
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/\n/g, '<br>');
 
+        var titleHTML = titre
+            ? '<div class="encart-title">' + titre.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>\n'
+            : '';
+
         var footerTextHTML = sourceUrl
-            ? '<div class="encart-footer"><a href="' + sourceUrl + '" target="_blank" rel="noopener">Consulter la source ↗</a></div>'
+            ? '<a class="encart-src" href="' + sourceUrl + '" target="_blank" rel="noopener">Source ↗</a>'
             : '';
 
         codeFinal = '<!-- DÉBUT ENCART TEXTE PLIABLE -->\n' +
             '<style>\n' +
-            '#' + uid + ' { border: 1px solid #c4c4c4; border-radius: 8px; overflow: hidden; background: #d3d3d3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 16px 0; }\n' +
-            '#' + uid + ' .toggle-btn { width: 100%; padding: 10px 14px; background: #0d346d; color: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }\n' +
-            '#' + uid + ' .toggle-btn:hover { background: #0a2850; }\n' +
-            '#' + uid + ' .text-wrapper { position: relative; max-height: 92px; overflow: hidden; padding: 16px 20px; font-size: 14.5px; line-height: 1.55; color: #111; background: #d3d3d3; transition: max-height 0.4s ease; cursor: pointer; }\n' +
-            '#' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 48px; background: linear-gradient(transparent, #d3d3d3); pointer-events: none; transition: opacity 0.3s; }\n' +
+            '#' + uid + ' { background: #d3d3d3; border-radius: 4px; padding: 18px 20px 12px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 18px 0; color: #111; }\n' +
+            '#' + uid + ' .encart-title { font-weight: 700; font-size: 15.5px; margin-bottom: 12px; color: #000; }\n' +
+            '#' + uid + ' .text-wrapper { position: relative; max-height: 76px; overflow: hidden; font-size: 14.5px; line-height: 1.55; transition: max-height 0.4s ease; cursor: pointer; }\n' +
+            '#' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 42px; background: linear-gradient(transparent, #d3d3d3); pointer-events: none; transition: opacity 0.3s; }\n' +
             '#' + uid + ' .text-wrapper.show { max-height: 4000px; cursor: default; }\n' +
             '#' + uid + ' .text-wrapper.show::after { opacity: 0; }\n' +
-            '#' + uid + ' .encart-footer { padding: 10px 20px; font-size: 13px; border-top: 1px solid #bdbdbd; background: #c9c9c9; }\n' +
-            '#' + uid + ' .encart-footer a { color: #0d346d; font-weight: 500; text-decoration: none; }\n' +
-            '#' + uid + ' .encart-footer a:hover { text-decoration: underline; }\n' +
+            '#' + uid + ' .encart-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08); }\n' +
+            '#' + uid + ' .toggle-text-btn { background: none; border: none; padding: 0; color: #0d346d; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
+            '#' + uid + ' .toggle-text-btn:hover { text-decoration: underline; }\n' +
+            '#' + uid + ' .encart-src { color: #0d346d; font-size: 13px; text-decoration: none; font-weight: 500; }\n' +
+            '#' + uid + ' .encart-src:hover { text-decoration: underline; }\n' +
             '</style>\n' +
             '<div id="' + uid + '">\n' +
-            '    <button type="button" class="toggle-btn" onclick="var w = this.nextElementSibling; var open = w.classList.toggle(\'show\'); this.querySelector(\'.txt\').textContent = open ? \'Réduire le texte\' : \'' + titreEchappe + '\';">\n' +
-            '        <span>' + emoji + '</span>\n' +
-            '        <span class="txt">' + titre + '</span>\n' +
-            '    </button>\n' +
-            '    <div class="text-wrapper" onclick="if(!this.classList.contains(\'show\')){ this.classList.add(\'show\'); this.previousElementSibling.querySelector(\'.txt\').textContent = \'Réduire le texte\'; }">\n' +
+            '    ' + titleHTML +
+            '    <div class="text-wrapper" onclick="if(!this.classList.contains(\'show\')){ this.classList.add(\'show\'); this.nextElementSibling.querySelector(\'.toggle-text-btn\').textContent = \'Réduire ▴\'; }">\n' +
             '        ' + formattedText + '\n' +
             '    </div>\n' +
-            '    ' + footerTextHTML + '\n' +
+            '    <div class="encart-actions">\n' +
+            '        <button type="button" class="toggle-text-btn" onclick="var w = this.parentElement.previousElementSibling; var open = w.classList.toggle(\'show\'); this.textContent = open ? \'Réduire ▴\' : \'Lire la suite ▾\';">Lire la suite ▾</button>\n' +
+            '        ' + footerTextHTML + '\n' +
+            '    </div>\n' +
             '</div>\n' +
             '<!-- FIN ENCART TEXTE PLIABLE -->';
     }
@@ -174,6 +183,8 @@ function genererEtCopier() {
     // CAS 2 : PODCAST OU HTML / IFRAME
     // =========================================================================
     else {
+        var titreFinal = titre || opt.getAttribute('data-titre');
+        var titreEchappe = titreFinal.replace(/'/g, "\\'").replace(/"/g, '&quot;');
         var cleanEmbed = "";
         var texteLien = "Ouvrir en plein écran dans un nouvel onglet ↗";
 
@@ -264,7 +275,7 @@ function genererEtCopier() {
             '<div id="' + uid + '">\n' +
             '    <button type="button" class="toggle-btn" onclick="var w = this.nextElementSibling; var open = w.classList.toggle(\'show\'); this.classList.toggle(\'active\', open); this.querySelector(\'.txt\').textContent = open ? \'' + texteFermer + '\' : \'' + titreEchappe + '\';">\n' +
             '        <span>' + emoji + '</span>\n' +
-            '        <span class="txt">' + titre + '</span>\n' +
+            '        <span class="txt">' + titreFinal + '</span>\n' +
             '    </button>\n' +
             '    <div class="encart-wrapper">\n' +
             '        ' + mobileHelperHTML + '\n' +
