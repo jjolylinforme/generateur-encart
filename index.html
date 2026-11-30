@@ -130,7 +130,7 @@ function genererEtCopier() {
     var codeFinal = "";
 
     // =========================================================================
-    // CAS 1 : ENCART TEXTE ÉPURÉ (FOND GRIS LÉGER #f2f2f2 + POLICE DU SITE)
+    // CAS 1 : ENCART TEXTE ÉPURÉ (BALISES <p> NATIVES + FOND GRIS LÉGER #f2f2f2)
     // =========================================================================
     if (type === 'texte') {
         var rawText = document.getElementById('textContent').value.trim();
@@ -139,14 +139,17 @@ function genererEtCopier() {
             return;
         }
 
+        // Transformation en vrais paragraphes <p> pour hériter de la police et taille du site
         var formattedText = rawText
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/\n/g, '<br>');
+            .split(/\n+/)
+            .map(function(line) {
+                var clean = line.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return clean ? '<p>' + clean + '</p>' : '';
+            })
+            .join('\n        ');
 
         var titleHTML = titre
-            ? '<div class="encart-title">' + titre.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>\n'
+            ? '<p class="encart-title"><strong>' + titre.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</strong></p>\n'
             : '';
 
         var footerTextHTML = sourceUrl
@@ -155,9 +158,11 @@ function genererEtCopier() {
 
         codeFinal = '<!-- DÉBUT ENCART TEXTE PLIABLE -->\n' +
             '<style>\n' +
-            '#' + uid + ' { background: #f2f2f2; border-radius: 4px; padding: 18px 20px 12px; font-family: inherit; margin: 18px 0; color: #111; }\n' +
-            '#' + uid + ' .encart-title { font-weight: 700; font-size: 1.05em; margin-bottom: 12px; color: #000; }\n' +
-            '#' + uid + ' .text-wrapper { position: relative; max-height: 76px; overflow: hidden; font-size: 0.95em; line-height: 1.55; transition: max-height 0.4s ease; cursor: pointer; }\n' +
+            '#' + uid + ' { background: #f2f2f2; border-radius: 4px; padding: 18px 20px 12px; margin: 18px 0; }\n' +
+            '#' + uid + ' .encart-title { margin-top: 0; margin-bottom: 12px; }\n' +
+            '#' + uid + ' .text-wrapper { position: relative; max-height: 82px; overflow: hidden; transition: max-height 0.4s ease; cursor: pointer; }\n' +
+            '#' + uid + ' .text-wrapper p:first-child { margin-top: 0; }\n' +
+            '#' + uid + ' .text-wrapper p:last-child { margin-bottom: 0; }\n' +
             '#' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 42px; background: linear-gradient(transparent, #f2f2f2); pointer-events: none; transition: opacity 0.3s; }\n' +
             '#' + uid + ' .text-wrapper.show { max-height: 4000px; cursor: default; }\n' +
             '#' + uid + ' .text-wrapper.show::after { opacity: 0; }\n' +
