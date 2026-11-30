@@ -130,7 +130,7 @@ function genererEtCopier() {
     var codeFinal = "";
 
     // =========================================================================
-    // CAS 1 : ENCART TEXTE ÉPURÉ (SANS BANDEAU BLEU, FOND GRIS #d3d3d3)
+    // CAS 1 : ENCART TEXTE ÉPURÉ (FOND GRIS LÉGER #f2f2f2 + POLICE DU SITE)
     // =========================================================================
     if (type === 'texte') {
         var rawText = document.getElementById('textContent').value.trim();
@@ -155,16 +155,16 @@ function genererEtCopier() {
 
         codeFinal = '<!-- DÉBUT ENCART TEXTE PLIABLE -->\n' +
             '<style>\n' +
-            '#' + uid + ' { background: #d3d3d3; border-radius: 4px; padding: 18px 20px 12px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 18px 0; color: #111; }\n' +
-            '#' + uid + ' .encart-title { font-weight: 700; font-size: 15.5px; margin-bottom: 12px; color: #000; }\n' +
-            '#' + uid + ' .text-wrapper { position: relative; max-height: 76px; overflow: hidden; font-size: 14.5px; line-height: 1.55; transition: max-height 0.4s ease; cursor: pointer; }\n' +
-            '#' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 42px; background: linear-gradient(transparent, #d3d3d3); pointer-events: none; transition: opacity 0.3s; }\n' +
+            '#' + uid + ' { background: #f2f2f2; border-radius: 4px; padding: 18px 20px 12px; font-family: inherit; margin: 18px 0; color: #111; }\n' +
+            '#' + uid + ' .encart-title { font-weight: 700; font-size: 1.05em; margin-bottom: 12px; color: #000; }\n' +
+            '#' + uid + ' .text-wrapper { position: relative; max-height: 76px; overflow: hidden; font-size: 0.95em; line-height: 1.55; transition: max-height 0.4s ease; cursor: pointer; }\n' +
+            '#' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 42px; background: linear-gradient(transparent, #f2f2f2); pointer-events: none; transition: opacity 0.3s; }\n' +
             '#' + uid + ' .text-wrapper.show { max-height: 4000px; cursor: default; }\n' +
             '#' + uid + ' .text-wrapper.show::after { opacity: 0; }\n' +
             '#' + uid + ' .encart-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08); }\n' +
-            '#' + uid + ' .toggle-text-btn { background: none; border: none; padding: 0; color: #0d346d; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
+            '#' + uid + ' .toggle-text-btn { background: none; border: none; padding: 0; color: #0d346d; font-size: 0.9em; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
             '#' + uid + ' .toggle-text-btn:hover { text-decoration: underline; }\n' +
-            '#' + uid + ' .encart-src { color: #0d346d; font-size: 13px; text-decoration: none; font-weight: 500; }\n' +
+            '#' + uid + ' .encart-src { color: #0d346d; font-size: 0.85em; text-decoration: none; font-weight: 500; }\n' +
             '#' + uid + ' .encart-src:hover { text-decoration: underline; }\n' +
             '</style>\n' +
             '<div id="' + uid + '">\n' +
@@ -256,8 +256,8 @@ function genererEtCopier() {
 
         codeFinal = '<!-- DÉBUT ENCART PLIABLE -->\n' +
             '<style>\n' +
-            '#' + uid + ' { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background: #f8f9fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 16px 0; }\n' +
-            '#' + uid + ' .toggle-btn { width: 100%; padding: 10px 12px; background: #0d346d; color: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }\n' +
+            '#' + uid + ' { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background: #f8f9fa; font-family: inherit; margin: 16px 0; }\n' +
+            '#' + uid + ' .toggle-btn { width: 100%; padding: 10px 12px; background: #0d346d; color: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: background 0.2s; display: flex; align-items: center; gap: 8px; font-family: inherit; }\n' +
             '#' + uid + ' .toggle-btn:hover { background: #0a2850; }\n' +
             '#' + uid + ' .toggle-btn.active { border-bottom: 1px solid #e0e0e0; }\n' +
             '#' + uid + ' .encart-wrapper { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; background: white; visibility: hidden; }\n' +
