@@ -130,7 +130,7 @@ function genererEtCopier() {
     var codeFinal = "";
 
     // =========================================================================
-    // CAS 1 : ENCART TEXTE ÉPURÉ (OPEN SANS + FOND GRIS LÉGER #f2f2f2)
+    // CAS 1 : ENCART TEXTE ÉPURÉ (OPEN SANS DU SITE + FOND GRIS LÉGER #f2f2f2)
     // =========================================================================
     if (type === 'texte') {
         var rawText = document.getElementById('textContent').value.trim();
@@ -157,7 +157,6 @@ function genererEtCopier() {
 
         codeFinal = '<!-- DÉBUT ENCART TEXTE PLIABLE -->\n' +
             '<style>\n' +
-            '@import url("https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap");\n' +
             '#' + uid + ' { background: #f2f2f2; border-radius: 4px; padding: 18px 20px 12px; margin: 18px 0; font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111; }\n' +
             '#' + uid + ' .encart-title { margin-top: 0; margin-bottom: 12px; font-size: 16px; line-height: 1.4; color: #000; }\n' +
             '#' + uid + ' .text-wrapper { position: relative; max-height: 76px; overflow: hidden; transition: max-height 0.4s ease; cursor: pointer; }\n' +
