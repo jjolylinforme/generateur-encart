@@ -43,7 +43,7 @@
 <body>
 
 <div class="card">
-    <h2>Créer un encart pliable</h2>
+    <h2>Créer ou nettoyer un encart</h2>
     <p class="subtitle">Choisissez le type de contenu, renseignez les informations et copiez le code généré.</p>
 
     <div class="row">
@@ -52,13 +52,14 @@
             <select id="typeSelect" onchange="mettreAJourChamps()">
                 <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte (aperçu 3 lignes)</option>
                 <option value="podcast" data-emoji="🎧" data-titre="Écouter l'article" data-hauteur="140">🎧 Podcast</option>
-                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau</option>
-                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique</option>
-                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document</option>
-                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte</option>
+                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau (pliable)</option>
+                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique (pliable)</option>
+                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document (pliable)</option>
+                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte (pliable)</option>
+                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Intégration directe (sans fond gris ni pliage)</option>
             </select>
         </div>
-        <div>
+        <div id="blocTitre">
             <label for="customTitle" id="labelTitre">Titre de l'encadré (en gras, optionnel)</label>
             <input type="text" id="customTitle" placeholder="Ex : Soutien d'un autre converti">
         </div>
@@ -84,7 +85,7 @@
     </div>
 
     <div id="zoneHtml" class="hidden">
-        <label for="embedCode">2. Collez le code HTML à intégrer (&lt;iframe...&gt;)</label>
+        <label for="embedCode" id="labelEmbed">2. Collez le code HTML à intégrer (&lt;iframe...&gt;)</label>
         <textarea class="input-code" id="embedCode" placeholder='<iframe src="https://..." width="100%" height="600"></iframe>'></textarea>
     </div>
 
@@ -218,6 +219,7 @@ function mettreAJourChamps() {
     document.getElementById('zoneTexte').classList.add('hidden');
     document.getElementById('blocHauteur').classList.add('hidden');
     document.getElementById('blocSource').classList.add('hidden');
+    document.getElementById('blocTitre').classList.remove('hidden');
 
     if (type === 'texte') {
         document.getElementById('zoneTexte').classList.remove('hidden');
@@ -230,12 +232,17 @@ function mettreAJourChamps() {
         document.getElementById('customTitle').placeholder = "";
         document.getElementById('labelSource').textContent = "3. Lien en bas du lecteur";
         document.getElementById('sourceUrl').value = "https://l.linforme.com/podcast";
+    } else if (type === 'clean') {
+        document.getElementById('blocTitre').classList.add('hidden');
+        document.getElementById('zoneHtml').classList.remove('hidden');
+        document.getElementById('labelEmbed').textContent = "2. Collez le code d'intégration à nettoyer (Datawrapper, YouTube, iframe, widget...)";
     } else {
         document.getElementById('zoneHtml').classList.remove('hidden');
         document.getElementById('blocHauteur').classList.remove('hidden');
         document.getElementById('blocSource').classList.remove('hidden');
         document.getElementById('labelTitre').textContent = "Texte du bouton (modifiable)";
         document.getElementById('customTitle').placeholder = "";
+        document.getElementById('labelEmbed').textContent = "2. Collez le code HTML à intégrer (<iframe...>)";
         document.getElementById('labelSource').textContent = "4. Lien source en bas (optionnel)";
         document.getElementById('sourceUrl').value = "";
     }
@@ -252,8 +259,31 @@ function genererEtCopier() {
     var uid = 'encart_' + Math.floor(Math.random() * 1000000);
     var codeFinal = "";
 
+    // CAS 0 : NETTOYAGE SIMPLE D'EMBED (SANS FOND GRIS DU CMS NI PLIAGE)
+    if (type === 'clean') {
+        var rawClean = document.getElementById('embedCode').value.trim();
+        if (!rawClean) {
+            alert("Veuillez coller un code d'intégration dans la case n°2.");
+            return;
+        }
+        if (rawClean.indexOf('*:has(> #encart_') !== -1) {
+            alert("⚠️ Ce code a déjà été nettoyé par le générateur.");
+            return;
+        }
+
+        // Supprime les éventuels commentaires HTML tout en haut ou en bas qui déclenchent le fond gris du CMS
+        var strippedEmbed = rawClean.replace(/^<!--[\s\S]*?-->\s*/g, '').replace(/\s*<!--[\s\S]*?-->$/g, '');
+
+        codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
+            '  <style>\n' +
+            '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
+            '    #' + uid + ' iframe { max-width: 100%; }\n' +
+            '  </style>\n' +
+            '  ' + strippedEmbed + '\n' +
+            '</div>';
+    }
     // CAS 1 : ENCART TEXTE RICHE
-    if (type === 'texte') {
+    else if (type === 'texte') {
         var editor = document.getElementById('richTextEditor');
         if (!editor.textContent.trim()) {
             alert("Veuillez saisir ou coller un texte dans la case n°2.");
@@ -290,7 +320,7 @@ function genererEtCopier() {
             '  </div>\n' +
             '</div>';
     }
-    // CAS 2 : PODCAST OU HTML / IFRAME
+    // CAS 2 : PODCAST OU HTML / IFRAME PLIABLE
     else {
         var titreFinal = titre || opt.getAttribute('data-titre');
         var titreEchappe = titreFinal.replace(/'/g, "\\'").replace(/"/g, '&quot;');
@@ -379,10 +409,17 @@ function genererEtCopier() {
         document.execCommand('copy');
     }
 
-    // Mise à jour de l'aperçu en direct
+    // Mise à jour de l'aperçu en direct (avec réexécution des scripts éventuels type Datawrapper/Flourish)
     var previewCard = document.getElementById('previewCard');
     var previewStage = document.getElementById('previewStage');
     previewStage.innerHTML = codeFinal;
+    var scripts = previewStage.querySelectorAll('script');
+    scripts.forEach(function(oldScript) {
+        var newScript = document.createElement('script');
+        Array.from(oldScript.attributes).forEach(function(attr) { newScript.setAttribute(attr.name, attr.value); });
+        newScript.textContent = oldScript.textContent;
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+    });
     previewCard.classList.remove('hidden');
 
     var msg = document.getElementById('msgSuccess');
