@@ -328,6 +328,8 @@ function genererEtCopier() {
             'var z=im.classList.toggle(\'zoomed\');' +
             'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';';
 
+        var escListener = '<script>(function(){if(window.__zoomEscBound)return;window.__zoomEscBound=true;document.addEventListener(\'keydown\',function(e){if(e.key===\'Escape\'){var openModals=document.querySelectorAll(\'.zoom-modal.open\');openModals.forEach(function(m){m.classList.remove(\'open\');m.querySelectorAll(\'.zoom-img\').forEach(function(i){i.classList.remove(\'zoomed\');});m.querySelectorAll(\'.zoom-ctrl:not(.zoom-close)\').forEach(function(b){b.textContent=\'🔍 Zoom +\';});});if(openModals.length)document.body.style.overflow=\'\';}});})();<\/script>';
+
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
             '  <style>\n' +
             '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
@@ -365,6 +367,7 @@ function genererEtCopier() {
             '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onclick="' + fnToggleZoom + '" />\n' +
             '    </div>\n' +
             '  </div>\n' +
+            '  ' + escListener + '\n' +
             '</div>';
     }
     else if (type === 'clean') {
