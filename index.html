@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Générateur d'encadré</title>
+    <title>Générateur d'encart pliable</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 680px; margin: 40px auto; padding: 20px; background: #f4f6f9; color: #333; }
         .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin-bottom: 24px; }
@@ -41,21 +41,21 @@
 <body>
 
 <div class="card">
-    <h2>Créer ou nettoyer un encadré</h2>
+    <h2>Créer ou nettoyer un encart</h2>
     <p class="subtitle">Choisissez le type de contenu, renseignez les informations et copiez le code généré.</p>
 
     <div class="row">
         <div>
             <label for="typeSelect">1. Type de contenu</label>
             <select id="typeSelect" onchange="mettreAJourChamps()">
-                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte </option>
+                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte (aperçu 3 lignes)</option>
                 <option value="image" data-emoji="🔍" data-titre="" data-hauteur="0">🔍 Image / Schéma zoomable</option>
                 <option value="podcast" data-emoji="🎧" data-titre="Écouter l'article" data-hauteur="140">🎧 Podcast</option>
-                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau </option>
-                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique </option>
-                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document </option>
-                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte </option>
-                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Embed sans fond gris</option>
+                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau (pliable)</option>
+                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique (pliable)</option>
+                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document (pliable)</option>
+                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte (pliable)</option>
+                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Intégration directe (sans fond gris ni pliage)</option>
             </select>
         </div>
         <div id="blocTitre">
@@ -311,11 +311,28 @@ function genererEtCopier() {
             ? '\n    <div class="img-caption">' + escapeHtml(imgCaption) + '</div>'
             : '';
 
+        var fnOpen = 'var m=document.getElementById(\'' + modalId + '\');' +
+            'var im=document.getElementById(\'' + imgZoomId + '\');' +
+            'var isVert=(im.naturalHeight>im.naturalWidth);' +
+            'im.classList.toggle(\'is-portrait\',isVert);' +
+            'im.classList.remove(\'zoomed\');' +
+            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';' +
+            'm.classList.add(\'open\');document.body.style.overflow=\'hidden\';';
+
+        var fnClose = 'var m=document.getElementById(\'' + modalId + '\');' +
+            'm.classList.remove(\'open\');document.body.style.overflow=\'\';' +
+            'var im=document.getElementById(\'' + imgZoomId + '\');im.classList.remove(\'zoomed\');' +
+            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';';
+
+        var fnToggleZoom = 'var im=document.getElementById(\'' + imgZoomId + '\');' +
+            'var z=im.classList.toggle(\'zoomed\');' +
+            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';';
+
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
             '  <style>\n' +
             '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
             '    #' + uid + ' .thumb-box { position: relative; display: inline-block; cursor: zoom-in; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; max-width: 100%; background: #fff; }\n' +
-            '    #' + uid + ' .thumb-img { width: 100%; max-width: 800px; height: auto; display: block; }\n' +
+            '    #' + uid + ' .thumb-img { width: 100%; max-width: 800px; max-height: 75vh; object-fit: contain; height: auto; display: block; }\n' +
             '    #' + uid + ' .thumb-badge { position: absolute; bottom: 10px; right: 10px; background: rgba(13,52,109,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px; pointer-events: none; }\n' +
             '    #' + uid + ' .img-caption { font-size: 13px; color: #555; margin-top: 6px; text-align: left; max-width: 800px; margin-left: auto; margin-right: auto; }\n' +
             '    #' + uid + ' .zoom-modal { display: none; position: fixed; z-index: 999999; inset: 0; width: 100vw; height: 100dvh; background: rgba(0,0,0,0.92); overflow: auto; -webkit-overflow-scrolling: touch; }\n' +
@@ -324,24 +341,28 @@ function genererEtCopier() {
             '    #' + uid + ' .zoom-ctrl { background: rgba(255,255,255,0.92); color: #111; border: none; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
             '    #' + uid + ' .zoom-close { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }\n' +
             '    #' + uid + ' .zoom-stage { min-height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; padding: 56px 16px 24px; box-sizing: border-box; }\n' +
-            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; transition: width 0.2s ease, max-width 0.2s ease, max-height 0.2s ease; }\n' +
-            '    #' + uid + ' .zoom-img.zoomed { max-width: none !important; max-height: none !important; width: 1400px; cursor: zoom-out; }\n' +
-            '    @media (max-width: 640px) { #' + uid + ' .zoom-img:not(.zoomed) { max-width: none; width: 135vw; } }\n' +
+            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; transition: all 0.2s ease; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed:not(.is-portrait) { max-width: none !important; max-height: none !important; width: 1400px; cursor: zoom-out; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed.is-portrait { max-width: none !important; max-height: 165vh !important; width: auto !important; cursor: zoom-out; }\n' +
+            '    @media (max-width: 640px) {\n' +
+            '      #' + uid + ' .zoom-img:not(.zoomed):not(.is-portrait) { max-width: none; width: 135vw; }\n' +
+            '      #' + uid + ' .zoom-img:not(.zoomed).is-portrait { max-width: 92vw; max-height: 82vh; width: auto; }\n' +
+            '    }\n' +
             '  </style>\n' +
             '  <div style="text-align:center;">\n' +
             '    ' + topTitleHTML +
-            '<div class="thumb-box" onclick="var m=document.getElementById(\'' + modalId + '\');m.classList.add(\'open\');document.body.style.overflow=\'hidden\';">\n' +
+            '<div class="thumb-box" onclick="' + fnOpen + '">\n' +
             '      <img src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="thumb-img" oncontextmenu="return false;" ondragstart="return false;" />\n' +
             '      <div class="thumb-badge">🔍 Cliquer pour agrandir</div>\n' +
             '    </div>' + captionHTML + '\n' +
             '  </div>\n' +
-            '  <div id="' + modalId + '" class="zoom-modal" oncontextmenu="return false;" onclick="if(event.target===this || event.target.classList.contains(\'zoom-stage\')){ this.classList.remove(\'open\'); document.body.style.overflow=\'\'; var im=document.getElementById(\'' + imgZoomId + '\'); im.classList.remove(\'zoomed\'); var bz=document.getElementById(\'' + btnZoomId + '\'); if(bz) bz.textContent=\'🔍 Zoom +\'; }">\n' +
+            '  <div id="' + modalId + '" class="zoom-modal" oncontextmenu="return false;" onclick="if(event.target===this || event.target.classList.contains(\'zoom-stage\')){' + fnClose + '}">\n' +
             '    <div class="zoom-toolbar">\n' +
-            '      <button type="button" id="' + btnZoomId + '" class="zoom-ctrl" onclick="var im=document.getElementById(\'' + imgZoomId + '\'); var z=im.classList.toggle(\'zoomed\'); this.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';">🔍 Zoom +</button>\n' +
-            '      <button type="button" class="zoom-ctrl zoom-close" aria-label="Fermer" onclick="var m=document.getElementById(\'' + modalId + '\');m.classList.remove(\'open\');document.body.style.overflow=\'\';var im=document.getElementById(\'' + imgZoomId + '\');im.classList.remove(\'zoomed\');var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';">&times;</button>\n' +
+            '      <button type="button" id="' + btnZoomId + '" class="zoom-ctrl" onclick="' + fnToggleZoom + '">🔍 Zoom +</button>\n' +
+            '      <button type="button" class="zoom-ctrl zoom-close" aria-label="Fermer" onclick="' + fnClose + '">&times;</button>\n' +
             '    </div>\n' +
             '    <div class="zoom-stage">\n' +
-            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onclick="var z=this.classList.toggle(\'zoomed\'); var bz=document.getElementById(\'' + btnZoomId + '\'); if(bz) bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';" />\n' +
+            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onclick="' + fnToggleZoom + '" />\n' +
             '    </div>\n' +
             '  </div>\n' +
             '</div>';
