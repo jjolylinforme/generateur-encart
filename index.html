@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Générateur d'encart pliable</title>
+    <title>Générateur d'encadré</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 680px; margin: 40px auto; padding: 20px; background: #f4f6f9; color: #333; }
         .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin-bottom: 24px; }
@@ -48,14 +48,14 @@
         <div>
             <label for="typeSelect">1. Type de contenu</label>
             <select id="typeSelect" onchange="mettreAJourChamps()">
-                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte (aperçu 3 lignes)</option>
+                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte </option>
                 <option value="image" data-emoji="🔍" data-titre="" data-hauteur="0">🔍 Image / Schéma zoomable</option>
                 <option value="podcast" data-emoji="🎧" data-titre="Écouter l'article" data-hauteur="140">🎧 Podcast</option>
-                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau (pliable)</option>
-                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique (pliable)</option>
-                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document (pliable)</option>
-                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte (pliable)</option>
-                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Intégration directe (sans fond gris ni pliage)</option>
+                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau </option>
+                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique </option>
+                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document </option>
+                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte </option>
+                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Embed sans fond gris</option>
             </select>
         </div>
         <div id="blocTitre">
