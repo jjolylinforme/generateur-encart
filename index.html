@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Générateur d'encadrés</title>
+    <title>Générateur d'encart pliable</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 680px; margin: 40px auto; padding: 20px; background: #f4f6f9; color: #333; }
         .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin-bottom: 24px; }
@@ -29,8 +29,6 @@
         button.btn-generate:hover { background: #0a2850; }
         .success { background: #d1e7dd; color: #0f5132; padding: 12px; border-radius: 6px; font-weight: 500; display: none; margin-top: 15px; text-align: center; font-size: 14px; }
         textarea.output-code { width: 100%; height: 90px; margin-top: 15px; font-family: monospace; font-size: 12px; padding: 10px; border-radius: 6px; border: 1px solid #ddd; background: #f8f9fa; color: #555; box-sizing: border-box; }
-
-        /* Zone d'aperçu en direct */
         .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
         .preview-header h3 { margin: 0; font-size: 16px; color: #0d346d; }
         .view-switch { display: flex; gap: 6px; }
@@ -50,13 +48,14 @@
         <div>
             <label for="typeSelect">1. Type de contenu</label>
             <select id="typeSelect" onchange="mettreAJourChamps()">
-                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte</option>
+                <option value="texte" data-emoji="📝" data-titre="" data-hauteur="0" selected>📝 Encadré texte (aperçu 3 lignes)</option>
+                <option value="image" data-emoji="🔍" data-titre="" data-hauteur="0">🔍 Image / Schéma zoomable</option>
                 <option value="podcast" data-emoji="🎧" data-titre="Écouter l'article" data-hauteur="140">🎧 Podcast</option>
-                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau </option>
-                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphiqe</option>
-                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document</option>
-                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte</option>
-                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Intégration embed </option>
+                <option value="html" data-emoji="📊" data-titre="Consulter le tableau" data-hauteur="650">📊 Tableau (pliable)</option>
+                <option value="html" data-emoji="📈" data-titre="Voir le graphique" data-hauteur="500">📈 Graphique (pliable)</option>
+                <option value="html" data-emoji="📄" data-titre="Lire le document" data-hauteur="700">📄 Document (pliable)</option>
+                <option value="html" data-emoji="🗺️" data-titre="Explorer la carte" data-hauteur="550">🗺️ Carte (pliable)</option>
+                <option value="clean" data-emoji="🧹" data-titre="" data-hauteur="0">🧹 Intégration directe (sans fond gris ni pliage)</option>
             </select>
         </div>
         <div id="blocTitre">
@@ -76,6 +75,21 @@
                 <span class="tool-hint">Conserve le gras/italique/liens au collage</span>
             </div>
             <div id="richTextEditor" class="rich-editor" contenteditable="true" data-placeholder="Collez ou saisissez ici le texte de votre encadré..."></div>
+        </div>
+    </div>
+
+    <div id="zoneImage" class="hidden">
+        <label for="imageUrl">2. Lien de l'image hébergée dans Sirius</label>
+        <input type="text" id="imageUrl" placeholder="https://linforme-focus.sirius.press/...">
+        <div class="row">
+            <div>
+                <label for="imageAlt">Description (alt, accessibilité / SEO)</label>
+                <input type="text" id="imageAlt" placeholder="Ex : Organigramme du groupe">
+            </div>
+            <div>
+                <label for="imageCaption">Légende sous l'image (optionnel)</label>
+                <input type="text" id="imageCaption" placeholder="Ex : Source : documents internes">
+            </div>
         </div>
     </div>
 
@@ -106,7 +120,6 @@
     <textarea class="output-code" id="resultat" readonly placeholder="Le code généré apparaîtra ici..."></textarea>
 </div>
 
-<!-- CARTE D'APERÇU EN DIRECT -->
 <div class="card hidden" id="previewCard">
     <div class="preview-header">
         <h3>👁️ Aperçu interactif en direct</h3>
@@ -119,6 +132,20 @@
 </div>
 
 <script>
+function escapeAttr(str) {
+    return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function extraireUrlImage(val) {
+    var trimmed = val.trim();
+    var match = trimmed.match(/src=["']([^"']+)["']/i);
+    return match ? match[1].trim() : trimmed;
+}
+
 function changerVueApercu(mode) {
     var stage = document.getElementById('previewStage');
     var btnD = document.getElementById('btnDesktop');
@@ -162,7 +189,7 @@ document.getElementById('richTextEditor').addEventListener('paste', function(e) 
         document.execCommand('insertHTML', false, nettoyerHtmlTexte(html));
     } else {
         var p = text.split(/\n+/).map(function(l) {
-            var esc = l.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var esc = escapeHtml(l.trim());
             return esc ? '<p>' + esc + '</p>' : '';
         }).join('');
         document.execCommand('insertHTML', false, p);
@@ -172,7 +199,7 @@ document.getElementById('richTextEditor').addEventListener('paste', function(e) 
 function nettoyerHtmlTexte(dirtyHtml) {
     var doc = new DOMParser().parseFromString(dirtyHtml, 'text/html');
     function parcourir(node) {
-        if (node.nodeType === 3) return node.nodeValue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        if (node.nodeType === 3) return escapeHtml(node.nodeValue);
         if (node.nodeType !== 1) return '';
         var tag = node.tagName.toLowerCase();
         if (tag === 'style' || tag === 'script' || tag === 'meta') return '';
@@ -191,7 +218,7 @@ function nettoyerHtmlTexte(dirtyHtml) {
         if (tag === 'a') {
             var href = node.getAttribute('href');
             if (href && !/^javascript:/i.test(href.trim())) {
-                return '<a href="' + href.trim().replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">' + inner + '</a>';
+                return '<a href="' + escapeAttr(href.trim()) + '" target="_blank" rel="noopener">' + inner + '</a>';
             }
             return inner;
         }
@@ -217,6 +244,7 @@ function mettreAJourChamps() {
     document.getElementById('zonePodcast').classList.add('hidden');
     document.getElementById('zoneHtml').classList.add('hidden');
     document.getElementById('zoneTexte').classList.add('hidden');
+    document.getElementById('zoneImage').classList.add('hidden');
     document.getElementById('blocHauteur').classList.add('hidden');
     document.getElementById('blocSource').classList.add('hidden');
     document.getElementById('blocTitre').classList.remove('hidden');
@@ -225,6 +253,10 @@ function mettreAJourChamps() {
         document.getElementById('zoneTexte').classList.remove('hidden');
         document.getElementById('labelTitre').textContent = "Titre de l'encadré (en gras, optionnel)";
         document.getElementById('customTitle').placeholder = "Ex : Soutien d'un autre converti";
+    } else if (type === 'image') {
+        document.getElementById('zoneImage').classList.remove('hidden');
+        document.getElementById('labelTitre').textContent = "Titre au-dessus de l'image (optionnel)";
+        document.getElementById('customTitle').placeholder = "Ex : Organigramme du groupe";
     } else if (type === 'podcast') {
         document.getElementById('zonePodcast').classList.remove('hidden');
         document.getElementById('blocSource').classList.remove('hidden');
@@ -259,8 +291,62 @@ function genererEtCopier() {
     var uid = 'encart_' + Math.floor(Math.random() * 1000000);
     var codeFinal = "";
 
-    // CAS 0 : NETTOYAGE SIMPLE D'EMBED (SANS FOND GRIS DU CMS NI PLIAGE)
-    if (type === 'clean') {
+    if (type === 'image') {
+        var imgUrl = extraireUrlImage(document.getElementById('imageUrl').value);
+        if (!imgUrl) {
+            alert("Veuillez coller le lien de l'image hébergée dans Sirius.");
+            return;
+        }
+        var imgAlt = document.getElementById('imageAlt').value.trim() || titre || 'Schéma';
+        var imgCaption = document.getElementById('imageCaption').value.trim();
+        var modalId = 'modal_' + uid;
+        var imgZoomId = 'imgzoom_' + uid;
+        var btnZoomId = 'btnzoom_' + uid;
+
+        var topTitleHTML = titre
+            ? '<p style="margin:0 0 10px 0;font-weight:700;font-size:15px;color:#111;">' + escapeHtml(titre) + '</p>\n    '
+            : '';
+
+        var captionHTML = imgCaption
+            ? '\n    <div class="img-caption">' + escapeHtml(imgCaption) + '</div>'
+            : '';
+
+        codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
+            '  <style>\n' +
+            '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
+            '    #' + uid + ' .thumb-box { position: relative; display: inline-block; cursor: zoom-in; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; max-width: 100%; background: #fff; }\n' +
+            '    #' + uid + ' .thumb-img { width: 100%; max-width: 800px; height: auto; display: block; }\n' +
+            '    #' + uid + ' .thumb-badge { position: absolute; bottom: 10px; right: 10px; background: rgba(13,52,109,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px; pointer-events: none; }\n' +
+            '    #' + uid + ' .img-caption { font-size: 13px; color: #555; margin-top: 6px; text-align: left; max-width: 800px; margin-left: auto; margin-right: auto; }\n' +
+            '    #' + uid + ' .zoom-modal { display: none; position: fixed; z-index: 999999; inset: 0; width: 100vw; height: 100dvh; background: rgba(0,0,0,0.92); overflow: auto; -webkit-overflow-scrolling: touch; }\n' +
+            '    #' + uid + ' .zoom-modal.open { display: block; }\n' +
+            '    #' + uid + ' .zoom-toolbar { position: fixed; top: 14px; right: 16px; display: flex; gap: 8px; z-index: 1000001; }\n' +
+            '    #' + uid + ' .zoom-ctrl { background: rgba(255,255,255,0.92); color: #111; border: none; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
+            '    #' + uid + ' .zoom-close { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }\n' +
+            '    #' + uid + ' .zoom-stage { min-height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; padding: 56px 16px 24px; box-sizing: border-box; }\n' +
+            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; transition: width 0.2s ease, max-width 0.2s ease, max-height 0.2s ease; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed { max-width: none !important; max-height: none !important; width: 1400px; cursor: zoom-out; }\n' +
+            '    @media (max-width: 640px) { #' + uid + ' .zoom-img:not(.zoomed) { max-width: none; width: 135vw; } }\n' +
+            '  </style>\n' +
+            '  <div style="text-align:center;">\n' +
+            '    ' + topTitleHTML +
+            '<div class="thumb-box" onclick="var m=document.getElementById(\'' + modalId + '\');m.classList.add(\'open\');document.body.style.overflow=\'hidden\';">\n' +
+            '      <img src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="thumb-img" oncontextmenu="return false;" ondragstart="return false;" />\n' +
+            '      <div class="thumb-badge">🔍 Cliquer pour agrandir</div>\n' +
+            '    </div>' + captionHTML + '\n' +
+            '  </div>\n' +
+            '  <div id="' + modalId + '" class="zoom-modal" oncontextmenu="return false;" onclick="if(event.target===this || event.target.classList.contains(\'zoom-stage\')){ this.classList.remove(\'open\'); document.body.style.overflow=\'\'; var im=document.getElementById(\'' + imgZoomId + '\'); im.classList.remove(\'zoomed\'); var bz=document.getElementById(\'' + btnZoomId + '\'); if(bz) bz.textContent=\'🔍 Zoom +\'; }">\n' +
+            '    <div class="zoom-toolbar">\n' +
+            '      <button type="button" id="' + btnZoomId + '" class="zoom-ctrl" onclick="var im=document.getElementById(\'' + imgZoomId + '\'); var z=im.classList.toggle(\'zoomed\'); this.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';">🔍 Zoom +</button>\n' +
+            '      <button type="button" class="zoom-ctrl zoom-close" aria-label="Fermer" onclick="var m=document.getElementById(\'' + modalId + '\');m.classList.remove(\'open\');document.body.style.overflow=\'\';var im=document.getElementById(\'' + imgZoomId + '\');im.classList.remove(\'zoomed\');var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';">&times;</button>\n' +
+            '    </div>\n' +
+            '    <div class="zoom-stage">\n' +
+            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onclick="var z=this.classList.toggle(\'zoomed\'); var bz=document.getElementById(\'' + btnZoomId + '\'); if(bz) bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';" />\n' +
+            '    </div>\n' +
+            '  </div>\n' +
+            '</div>';
+    }
+    else if (type === 'clean') {
         var rawClean = document.getElementById('embedCode').value.trim();
         if (!rawClean) {
             alert("Veuillez coller un code d'intégration dans la case n°2.");
@@ -271,7 +357,6 @@ function genererEtCopier() {
             return;
         }
 
-        // Supprime les éventuels commentaires HTML tout en haut ou en bas qui déclenchent le fond gris du CMS
         var strippedEmbed = rawClean.replace(/^<!--[\s\S]*?-->\s*/g, '').replace(/\s*<!--[\s\S]*?-->$/g, '');
 
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
@@ -282,7 +367,6 @@ function genererEtCopier() {
             '  ' + strippedEmbed + '\n' +
             '</div>';
     }
-    // CAS 1 : ENCART TEXTE RICHE
     else if (type === 'texte') {
         var editor = document.getElementById('richTextEditor');
         if (!editor.textContent.trim()) {
@@ -292,7 +376,7 @@ function genererEtCopier() {
 
         var formattedText = nettoyerHtmlTexte(editor.innerHTML);
         var titleHTML = titre
-            ? '<p class="encart-title"><strong>' + titre.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</strong></p>\n  '
+            ? '<p class="encart-title"><strong>' + escapeHtml(titre) + '</strong></p>\n  '
             : '';
 
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; font-size: 16px; line-height: 1.5; color: #111; background: #f2f2f2; padding: 18px 20px 12px; border-radius: 6px; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
@@ -320,7 +404,6 @@ function genererEtCopier() {
             '  </div>\n' +
             '</div>';
     }
-    // CAS 2 : PODCAST OU HTML / IFRAME PLIABLE
     else {
         var titreFinal = titre || opt.getAttribute('data-titre');
         var titreEchappe = titreFinal.replace(/'/g, "\\'").replace(/"/g, '&quot;');
@@ -398,7 +481,6 @@ function genererEtCopier() {
             '</div>';
     }
 
-    // Affichage du code et copie
     var textarea = document.getElementById('resultat');
     textarea.value = codeFinal;
     textarea.select();
@@ -409,7 +491,6 @@ function genererEtCopier() {
         document.execCommand('copy');
     }
 
-    // Mise à jour de l'aperçu en direct (avec réexécution des scripts éventuels type Datawrapper/Flourish)
     var previewCard = document.getElementById('previewCard');
     var previewStage = document.getElementById('previewStage');
     previewStage.innerHTML = codeFinal;
