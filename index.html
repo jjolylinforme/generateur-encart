@@ -314,6 +314,19 @@ function genererEtCopier() {
         var runtimeScript = '<script>(function(){' +
             'if(!window.__zoomDelegationBound){' +
             'window.__zoomDelegationBound=true;' +
+            'var activeDragImg=null;' +
+            'function applyZoomToggle(m,im,bz){' +
+            'var z=!im.classList.contains(\'zoomed\');' +
+            'var rx=m.scrollWidth>0?(m.scrollLeft+m.clientWidth/2)/m.scrollWidth:0.5;' +
+            'var ry=m.scrollHeight>0?(m.scrollTop+m.clientHeight/2)/m.scrollHeight:0.5;' +
+            'im.classList.toggle(\'zoomed\',z);' +
+            'm.classList.toggle(\'is-zoomed\',z);' +
+            'if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';' +
+            'if(z){requestAnimationFrame(function(){' +
+            'm.scrollLeft=Math.max(0,m.scrollWidth*rx-m.clientWidth/2);' +
+            'm.scrollTop=Math.max(0,m.scrollHeight*ry-m.clientHeight/2);' +
+            '});}' +
+            '}' +
             'document.addEventListener(\'click\',function(e){' +
             'var openBtn=e.target.closest(\'[data-open-modal]\');' +
             'if(openBtn){' +
@@ -332,19 +345,14 @@ function genererEtCopier() {
             'if(zoomBtn){' +
             'var m=zoomBtn.closest(\'.zoom-modal\');' +
             'var im=m?m.querySelector(\'.zoom-img\'):null;' +
-            'if(m&&im){' +
-            'var z=im.classList.toggle(\'zoomed\');' +
-            'm.classList.toggle(\'is-zoomed\',z);' +
-            'zoomBtn.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';' +
-            '}return;}' +
+            'if(m&&im)applyZoomToggle(m,im,zoomBtn);' +
+            'return;}' +
             'var clickedImg=e.target.closest(\'.zoom-img\');' +
             'if(clickedImg){' +
             'if(clickedImg.dataset.moved===\'1\'){clickedImg.dataset.moved=\'0\';return;}' +
             'var m=clickedImg.closest(\'.zoom-modal\');' +
             'var bz=m?m.querySelector(\'[data-zoom-toggle]\'):null;' +
-            'var z=clickedImg.classList.toggle(\'zoomed\');' +
-            'if(m)m.classList.toggle(\'is-zoomed\',z);' +
-            'if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';' +
+            'if(m)applyZoomToggle(m,clickedImg,bz);' +
             'return;}' +
             'var closeBtn=e.target.closest(\'[data-close-modal]\');' +
             'if(closeBtn){' +
@@ -359,19 +367,19 @@ function genererEtCopier() {
             'var bz=backdrop.querySelector(\'[data-zoom-toggle]\');if(bz)bz.textContent=\'🔍 Zoom +\';' +
             'if(!document.querySelector(\'.zoom-modal.open\'))document.body.style.overflow=\'\';}' +
             '});' +
-            'document.addEventListener(\'mousedown\',function(e){' +
+            'document.addEventListener(\'pointerdown\',function(e){' +
+            'if(e.pointerType!==\'mouse\'||e.button!==0)return;' +
             'var im=e.target.closest(\'.zoom-img.zoomed\');' +
             'var m=im?im.closest(\'.zoom-modal\'):null;' +
-            'if(im&&m){im.dataset.drag=\'1\';im.dataset.moved=\'0\';im.dataset.x=e.clientX;im.dataset.y=e.clientY;im.dataset.l=m.scrollLeft;im.dataset.t=m.scrollTop;im.style.cursor=\'grabbing\';}' +
+            'if(im&&m){activeDragImg=im;im.dataset.moved=\'0\';im.dataset.x=e.clientX;im.dataset.y=e.clientY;im.dataset.l=m.scrollLeft;im.dataset.t=m.scrollTop;im.style.cursor=\'grabbing\';}' +
             '});' +
-            'document.addEventListener(\'mousemove\',function(e){' +
-            'var im=document.querySelector(\'.zoom-img[data-drag="1"]\');' +
-            'var m=im?im.closest(\'.zoom-modal\'):null;' +
-            'if(im&&m){var dx=e.clientX-Number(im.dataset.x);var dy=e.clientY-Number(im.dataset.y);if(Math.abs(dx)>4||Math.abs(dy)>4)im.dataset.moved=\'1\';m.scrollLeft=Number(im.dataset.l)-dx;m.scrollTop=Number(im.dataset.t)-dy;}' +
+            'document.addEventListener(\'pointermove\',function(e){' +
+            'if(!activeDragImg||e.pointerType!==\'mouse\')return;' +
+            'var m=activeDragImg.closest(\'.zoom-modal\');' +
+            'if(m){var dx=e.clientX-Number(activeDragImg.dataset.x);var dy=e.clientY-Number(activeDragImg.dataset.y);if(Math.abs(dx)>4||Math.abs(dy)>4)activeDragImg.dataset.moved=\'1\';m.scrollLeft=Number(activeDragImg.dataset.l)-dx;m.scrollTop=Number(activeDragImg.dataset.t)-dy;}' +
             '});' +
-            'document.addEventListener(\'mouseup\',function(){' +
-            'var im=document.querySelector(\'.zoom-img[data-drag="1"]\');' +
-            'if(im){im.dataset.drag=\'0\';im.style.cursor=im.classList.contains(\'zoomed\')?\'grab\':\'zoom-in\';}' +
+            'document.addEventListener(\'pointerup\',function(){' +
+            'if(activeDragImg){activeDragImg.style.cursor=activeDragImg.classList.contains(\'zoomed\')?\'grab\':\'zoom-in\';activeDragImg=null;}' +
             '});' +
             'document.addEventListener(\'keydown\',function(e){' +
             'if(e.key===\'Escape\'){var openModals=document.querySelectorAll(\'.zoom-modal.open\');openModals.forEach(function(m){m.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');m.querySelectorAll(\'.zoom-img\').forEach(function(i){i.classList.remove(\'zoomed\');});m.querySelectorAll(\'[data-zoom-toggle]\').forEach(function(b){b.textContent=\'🔍 Zoom +\';});});if(openModals.length)document.body.style.overflow=\'\';}' +
@@ -380,25 +388,26 @@ function genererEtCopier() {
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
             '  <style>\n' +
             '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
-            '    #' + uid + ' .thumb-box { position: relative; display: inline-block; cursor: zoom-in; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; max-width: 100%; background: #fff; }\n' +
+            '    #' + uid + ' .thumb-box { position: relative; display: inline-block; cursor: zoom-in; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; max-width: 100%; background: #fff; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }\n' +
             '    #' + uid + ' .thumb-img { width: 100%; max-width: 800px; max-height: 75vh; object-fit: contain; height: auto; display: block; }\n' +
             '    #' + uid + ' .thumb-badge { position: absolute; bottom: 14px; right: 28px; background: rgba(13,52,109,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px; pointer-events: none; }\n' +
             '    #' + uid + ' .img-caption { font-size: 11px; font-style: italic; color: #555; margin-top: 6px; text-align: right; max-width: 800px; margin-left: auto; margin-right: auto; }\n' +
-            '    #' + uid + ' .zoom-modal { display: none; position: fixed; z-index: 999999; inset: 0; width: 100vw; height: 100dvh; background: rgba(0,0,0,0.92); overflow: auto; -webkit-overflow-scrolling: touch; }\n' +
+            '    #' + uid + ' .zoom-modal { display: none; position: fixed; z-index: 999999; inset: 0; width: 100vw; height: 100dvh; background: rgba(0,0,0,0.92); overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }\n' +
             '    #' + uid + ' .zoom-modal.open { display: block; }\n' +
             '    #' + uid + ' .zoom-toolbar { position: fixed; top: 14px; right: 16px; display: flex; gap: 8px; z-index: 1000001; }\n' +
-            '    #' + uid + ' .zoom-ctrl { background: rgba(255,255,255,0.92); color: #111; border: none; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
+            '    #' + uid + ' .zoom-ctrl { background: rgba(255,255,255,0.92); color: #111; border: none; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }\n' +
             '    #' + uid + ' .zoom-close { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }\n' +
             '    #' + uid + ' .zoom-stage { min-height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; padding: 56px 16px 24px; box-sizing: border-box; }\n' +
             '    #' + uid + ' .zoom-modal.is-zoomed .zoom-stage { display: block; width: max-content; min-width: 100%; padding: 64px 24px 32px; }\n' +
-            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; user-select: none; transition: all 0.2s ease; }\n' +
+            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; }\n' +
             '    #' + uid + ' .zoom-img.zoomed { max-width: none !important; max-height: none !important; width: 1400px; margin: 0 auto; cursor: grab; }\n' +
             '    #' + uid + ' .zoom-img.zoomed.is-portrait { width: auto !important; max-height: 165vh !important; }\n' +
             '    @media (max-width: 640px) {\n' +
             '      #' + uid + ' .thumb-badge { bottom: 12px; right: 22px; }\n' +
             '      #' + uid + ' .zoom-stage { display: block; width: max-content; min-width: 100%; padding: 64px 16px 24px; }\n' +
-            '      #' + uid + ' .zoom-img:not(.zoomed):not(.is-portrait) { max-width: none; width: 135vw; margin: 0 auto; }\n' +
+            '      #' + uid + ' .zoom-img:not(.zoomed):not(.is-portrait) { max-width: none; width: 125vw; margin: 0 auto; }\n' +
             '      #' + uid + ' .zoom-img:not(.zoomed).is-portrait { max-width: 92vw; max-height: 82vh; width: auto; margin: 0 auto; }\n' +
+            '      #' + uid + ' .zoom-img.zoomed:not(.is-portrait) { width: 220vw; }\n' +
             '    }\n' +
             '  </style>\n' +
             '  <div style="text-align:center;">\n' +
