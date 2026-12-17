@@ -311,46 +311,71 @@ function genererEtCopier() {
             ? '\n    <div class="img-caption">' + escapeHtml(imgCaption) + '</div>'
             : '';
 
-        var fnSyncZoomState = 'var m=document.getElementById(\'' + modalId + '\');' +
-            'var im=document.getElementById(\'' + imgZoomId + '\');' +
-            'var z=im.classList.contains(\'zoomed\');' +
-            'm.classList.toggle(\'is-zoomed\',z);' +
-            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';';
-
-        var fnOpen = 'var m=document.getElementById(\'' + modalId + '\');' +
-            'var im=document.getElementById(\'' + imgZoomId + '\');' +
+        var runtimeScript = '<script>(function(){' +
+            'if(!window.__zoomDelegationBound){' +
+            'window.__zoomDelegationBound=true;' +
+            'document.addEventListener(\'click\',function(e){' +
+            'var openBtn=e.target.closest(\'[data-open-modal]\');' +
+            'if(openBtn){' +
+            'var m=document.getElementById(openBtn.getAttribute(\'data-open-modal\'));' +
+            'var im=m?m.querySelector(\'.zoom-img\'):null;' +
+            'var bz=m?m.querySelector(\'[data-zoom-toggle]\'):null;' +
+            'if(m&&im){' +
             'var isVert=(im.naturalHeight>im.naturalWidth);' +
             'im.classList.toggle(\'is-portrait\',isVert);' +
             'im.classList.remove(\'zoomed\');' +
             'm.classList.remove(\'is-zoomed\');' +
-            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';' +
-            'm.classList.add(\'open\');m.scrollLeft=0;m.scrollTop=0;document.body.style.overflow=\'hidden\';';
-
-        var fnClose = 'var m=document.getElementById(\'' + modalId + '\');' +
-            'm.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');document.body.style.overflow=\'\';' +
-            'var im=document.getElementById(\'' + imgZoomId + '\');im.classList.remove(\'zoomed\');' +
-            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';';
-
-        var fnToggleZoom = 'var im=document.getElementById(\'' + imgZoomId + '\');' +
-            'if(im.dataset.dragged===\'1\'){im.dataset.dragged=\'0\';return;}' +
-            'im.classList.toggle(\'zoomed\');' + fnSyncZoomState;
-
-        var fnDragStart = 'if(!this.classList.contains(\'zoomed\'))return;' +
-            'var m=document.getElementById(\'' + modalId + '\');' +
-            'this.dataset.dragging=\'1\';this.dataset.dragged=\'0\';' +
-            'this.dataset.sx=e.clientX;this.dataset.sy=e.clientY;' +
-            'this.dataset.sl=m.scrollLeft;this.dataset.st=m.scrollTop;' +
-            'this.style.cursor=\'grabbing\';';
-
-        var fnDragMove = 'if(this.dataset.dragging!==\'1\')return;' +
-            'var dx=e.clientX-Number(this.dataset.sx);var dy=e.clientY-Number(this.dataset.sy);' +
-            'if(Math.abs(dx)>4||Math.abs(dy)>4)this.dataset.dragged=\'1\';' +
-            'var m=document.getElementById(\'' + modalId + '\');' +
-            'm.scrollLeft=Number(this.dataset.sl)-dx;m.scrollTop=Number(this.dataset.st)-dy;';
-
-        var fnDragEnd = 'if(this.dataset.dragging===\'1\'){this.dataset.dragging=\'0\';this.style.cursor=this.classList.contains(\'zoomed\')?\'grab\':\'zoom-in\';}';
-
-        var escListener = '<script>(function(){if(window.__zoomEscBound)return;window.__zoomEscBound=true;document.addEventListener(\'keydown\',function(e){if(e.key===\'Escape\'){var openModals=document.querySelectorAll(\'.zoom-modal.open\');openModals.forEach(function(m){m.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');m.querySelectorAll(\'.zoom-img\').forEach(function(i){i.classList.remove(\'zoomed\');});m.querySelectorAll(\'.zoom-ctrl:not(.zoom-close)\').forEach(function(b){b.textContent=\'🔍 Zoom +\';});});if(openModals.length)document.body.style.overflow=\'\';}});})();<\/script>';
+            'if(bz)bz.textContent=\'🔍 Zoom +\';' +
+            'm.classList.add(\'open\');m.scrollLeft=0;m.scrollTop=0;document.body.style.overflow=\'hidden\';' +
+            '}return;}' +
+            'var zoomBtn=e.target.closest(\'[data-zoom-toggle]\');' +
+            'if(zoomBtn){' +
+            'var m=zoomBtn.closest(\'.zoom-modal\');' +
+            'var im=m?m.querySelector(\'.zoom-img\'):null;' +
+            'if(m&&im){' +
+            'var z=im.classList.toggle(\'zoomed\');' +
+            'm.classList.toggle(\'is-zoomed\',z);' +
+            'zoomBtn.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';' +
+            '}return;}' +
+            'var clickedImg=e.target.closest(\'.zoom-img\');' +
+            'if(clickedImg){' +
+            'if(clickedImg.dataset.moved===\'1\'){clickedImg.dataset.moved=\'0\';return;}' +
+            'var m=clickedImg.closest(\'.zoom-modal\');' +
+            'var bz=m?m.querySelector(\'[data-zoom-toggle]\'):null;' +
+            'var z=clickedImg.classList.toggle(\'zoomed\');' +
+            'if(m)m.classList.toggle(\'is-zoomed\',z);' +
+            'if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';' +
+            'return;}' +
+            'var closeBtn=e.target.closest(\'[data-close-modal]\');' +
+            'if(closeBtn){' +
+            'var m=document.getElementById(closeBtn.getAttribute(\'data-close-modal\'));' +
+            'if(m){m.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');var im=m.querySelector(\'.zoom-img\');if(im)im.classList.remove(\'zoomed\');var bz=m.querySelector(\'[data-zoom-toggle]\');if(bz)bz.textContent=\'🔍 Zoom +\';}' +
+            'if(!document.querySelector(\'.zoom-modal.open\'))document.body.style.overflow=\'\';' +
+            'return;}' +
+            'var backdrop=e.target.closest(\'.zoom-modal\');' +
+            'if(backdrop&&(e.target===backdrop||e.target.classList.contains(\'zoom-stage\'))){' +
+            'backdrop.classList.remove(\'open\');backdrop.classList.remove(\'is-zoomed\');' +
+            'var im=backdrop.querySelector(\'.zoom-img\');if(im)im.classList.remove(\'zoomed\');' +
+            'var bz=backdrop.querySelector(\'[data-zoom-toggle]\');if(bz)bz.textContent=\'🔍 Zoom +\';' +
+            'if(!document.querySelector(\'.zoom-modal.open\'))document.body.style.overflow=\'\';}' +
+            '});' +
+            'document.addEventListener(\'mousedown\',function(e){' +
+            'var im=e.target.closest(\'.zoom-img.zoomed\');' +
+            'var m=im?im.closest(\'.zoom-modal\'):null;' +
+            'if(im&&m){im.dataset.drag=\'1\';im.dataset.moved=\'0\';im.dataset.x=e.clientX;im.dataset.y=e.clientY;im.dataset.l=m.scrollLeft;im.dataset.t=m.scrollTop;im.style.cursor=\'grabbing\';}' +
+            '});' +
+            'document.addEventListener(\'mousemove\',function(e){' +
+            'var im=document.querySelector(\'.zoom-img[data-drag="1"]\');' +
+            'var m=im?im.closest(\'.zoom-modal\'):null;' +
+            'if(im&&m){var dx=e.clientX-Number(im.dataset.x);var dy=e.clientY-Number(im.dataset.y);if(Math.abs(dx)>4||Math.abs(dy)>4)im.dataset.moved=\'1\';m.scrollLeft=Number(im.dataset.l)-dx;m.scrollTop=Number(im.dataset.t)-dy;}' +
+            '});' +
+            'document.addEventListener(\'mouseup\',function(){' +
+            'var im=document.querySelector(\'.zoom-img[data-drag="1"]\');' +
+            'if(im){im.dataset.drag=\'0\';im.style.cursor=im.classList.contains(\'zoomed\')?\'grab\':\'zoom-in\';}' +
+            '});' +
+            'document.addEventListener(\'keydown\',function(e){' +
+            'if(e.key===\'Escape\'){var openModals=document.querySelectorAll(\'.zoom-modal.open\');openModals.forEach(function(m){m.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');m.querySelectorAll(\'.zoom-img\').forEach(function(i){i.classList.remove(\'zoomed\');});m.querySelectorAll(\'[data-zoom-toggle]\').forEach(function(b){b.textContent=\'🔍 Zoom +\';});});if(openModals.length)document.body.style.overflow=\'\';}' +
+            '});}})();<\/script>';
 
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
             '  <style>\n' +
@@ -367,8 +392,8 @@ function genererEtCopier() {
             '    #' + uid + ' .zoom-stage { min-height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; padding: 56px 16px 24px; box-sizing: border-box; }\n' +
             '    #' + uid + ' .zoom-modal.is-zoomed .zoom-stage { display: block; width: max-content; min-width: 100%; padding: 64px 24px 32px; }\n' +
             '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; user-select: none; transition: all 0.2s ease; }\n' +
-            '    #' + uid + ' .zoom-img.zoomed:not(.is-portrait) { max-width: none !important; max-height: none !important; width: 1400px; margin: 0 auto; cursor: grab; }\n' +
-            '    #' + uid + ' .zoom-img.zoomed.is-portrait { max-width: none !important; max-height: 165vh !important; width: auto !important; margin: 0 auto; cursor: grab; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed { max-width: none !important; max-height: none !important; width: 1400px; margin: 0 auto; cursor: grab; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed.is-portrait { width: auto !important; max-height: 165vh !important; }\n' +
             '    @media (max-width: 640px) {\n' +
             '      #' + uid + ' .thumb-badge { bottom: 12px; right: 22px; }\n' +
             '      #' + uid + ' .zoom-stage { display: block; width: max-content; min-width: 100%; padding: 64px 16px 24px; }\n' +
@@ -378,21 +403,21 @@ function genererEtCopier() {
             '  </style>\n' +
             '  <div style="text-align:center;">\n' +
             '    ' + topTitleHTML +
-            '<div class="thumb-box" onclick="' + fnOpen + '">\n' +
+            '<div class="thumb-box" data-open-modal="' + modalId + '">\n' +
             '      <img src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="thumb-img" oncontextmenu="return false;" ondragstart="return false;" />\n' +
             '      <div class="thumb-badge">🔍 Cliquer pour agrandir</div>\n' +
             '    </div>' + captionHTML + '\n' +
             '  </div>\n' +
-            '  <div id="' + modalId + '" class="zoom-modal" oncontextmenu="return false;" onclick="if(event.target===this || event.target.classList.contains(\'zoom-stage\')){' + fnClose + '}">\n' +
+            '  <div id="' + modalId + '" class="zoom-modal" oncontextmenu="return false;">\n' +
             '    <div class="zoom-toolbar">\n' +
-            '      <button type="button" id="' + btnZoomId + '" class="zoom-ctrl" onclick="' + fnToggleZoom + '">🔍 Zoom +</button>\n' +
-            '      <button type="button" class="zoom-ctrl zoom-close" aria-label="Fermer" onclick="' + fnClose + '">&times;</button>\n' +
+            '      <button type="button" id="' + btnZoomId + '" data-zoom-toggle="1" class="zoom-ctrl">🔍 Zoom +</button>\n' +
+            '      <button type="button" data-close-modal="' + modalId + '" class="zoom-ctrl zoom-close" aria-label="Fermer">&times;</button>\n' +
             '    </div>\n' +
             '    <div class="zoom-stage">\n' +
-            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onmousedown="' + fnDragStart + '" onmousemove="' + fnDragMove + '" onmouseup="' + fnDragEnd + '" onmouseleave="' + fnDragEnd + '" onclick="' + fnToggleZoom + '" />\n' +
+            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" />\n' +
             '    </div>\n' +
             '  </div>\n' +
-            '  ' + escListener + '\n' +
+            '  ' + runtimeScript + '\n' +
             '</div>';
     }
     else if (type === 'clean') {
@@ -428,7 +453,7 @@ function genererEtCopier() {
             ? '<p class="encart-title"><strong>' + escapeHtml(titre) + '</strong></p>\n  '
             : '';
 
-        codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; font-size: 16px; line-height: 1.5; color: #111; background: #f2f2f2; padding: 18px 20px 12px; border-radius: 6px; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
+        codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; font-size: 16px; line-height: 1.5; color: #111; background: #f5f6f8; padding: 18px 20px 12px; border-radius: 6px; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
             '  <style>\n' +
             '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
             '    #' + uid + ' .encart-title { margin: 0 0 12px 0; font-size: 16px; line-height: 1.4; color: #000; }\n' +
@@ -437,7 +462,7 @@ function genererEtCopier() {
             '    #' + uid + ' .text-wrapper p:last-child { margin-bottom: 0; }\n' +
             '    #' + uid + ' .text-wrapper a { color: #0d346d; text-decoration: underline; font-weight: 500; }\n' +
             '    #' + uid + ' .text-wrapper a:hover { opacity: 0.8; }\n' +
-            '    #' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 42px; background: linear-gradient(transparent, #f2f2f2); pointer-events: none; transition: opacity 0.2s; }\n' +
+            '    #' + uid + ' .text-wrapper::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 42px; background: linear-gradient(transparent, #f5f6f8); pointer-events: none; transition: opacity 0.2s; }\n' +
             '    #' + uid + ' .text-wrapper.show { cursor: default; }\n' +
             '    #' + uid + ' .text-wrapper.show::after { opacity: 0; }\n' +
             '    #' + uid + ' .encart-actions { display: flex; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08); }\n' +
