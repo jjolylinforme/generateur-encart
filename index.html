@@ -311,31 +311,53 @@ function genererEtCopier() {
             ? '\n    <div class="img-caption">' + escapeHtml(imgCaption) + '</div>'
             : '';
 
+        var fnSyncZoomState = 'var m=document.getElementById(\'' + modalId + '\');' +
+            'var im=document.getElementById(\'' + imgZoomId + '\');' +
+            'var z=im.classList.contains(\'zoomed\');' +
+            'm.classList.toggle(\'is-zoomed\',z);' +
+            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';';
+
         var fnOpen = 'var m=document.getElementById(\'' + modalId + '\');' +
             'var im=document.getElementById(\'' + imgZoomId + '\');' +
             'var isVert=(im.naturalHeight>im.naturalWidth);' +
             'im.classList.toggle(\'is-portrait\',isVert);' +
             'im.classList.remove(\'zoomed\');' +
+            'm.classList.remove(\'is-zoomed\');' +
             'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';' +
-            'm.classList.add(\'open\');document.body.style.overflow=\'hidden\';';
+            'm.classList.add(\'open\');m.scrollLeft=0;m.scrollTop=0;document.body.style.overflow=\'hidden\';';
 
         var fnClose = 'var m=document.getElementById(\'' + modalId + '\');' +
-            'm.classList.remove(\'open\');document.body.style.overflow=\'\';' +
+            'm.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');document.body.style.overflow=\'\';' +
             'var im=document.getElementById(\'' + imgZoomId + '\');im.classList.remove(\'zoomed\');' +
             'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=\'🔍 Zoom +\';';
 
         var fnToggleZoom = 'var im=document.getElementById(\'' + imgZoomId + '\');' +
-            'var z=im.classList.toggle(\'zoomed\');' +
-            'var bz=document.getElementById(\'' + btnZoomId + '\');if(bz)bz.textContent=z?\'🔎 Ajuster\':\'🔍 Zoom +\';';
+            'if(im.dataset.dragged===\'1\'){im.dataset.dragged=\'0\';return;}' +
+            'im.classList.toggle(\'zoomed\');' + fnSyncZoomState;
 
-        var escListener = '<script>(function(){if(window.__zoomEscBound)return;window.__zoomEscBound=true;document.addEventListener(\'keydown\',function(e){if(e.key===\'Escape\'){var openModals=document.querySelectorAll(\'.zoom-modal.open\');openModals.forEach(function(m){m.classList.remove(\'open\');m.querySelectorAll(\'.zoom-img\').forEach(function(i){i.classList.remove(\'zoomed\');});m.querySelectorAll(\'.zoom-ctrl:not(.zoom-close)\').forEach(function(b){b.textContent=\'🔍 Zoom +\';});});if(openModals.length)document.body.style.overflow=\'\';}});})();<\/script>';
+        var fnDragStart = 'if(!this.classList.contains(\'zoomed\'))return;' +
+            'var m=document.getElementById(\'' + modalId + '\');' +
+            'this.dataset.dragging=\'1\';this.dataset.dragged=\'0\';' +
+            'this.dataset.sx=e.clientX;this.dataset.sy=e.clientY;' +
+            'this.dataset.sl=m.scrollLeft;this.dataset.st=m.scrollTop;' +
+            'this.style.cursor=\'grabbing\';';
+
+        var fnDragMove = 'if(this.dataset.dragging!==\'1\')return;' +
+            'var dx=e.clientX-Number(this.dataset.sx);var dy=e.clientY-Number(this.dataset.sy);' +
+            'if(Math.abs(dx)>4||Math.abs(dy)>4)this.dataset.dragged=\'1\';' +
+            'var m=document.getElementById(\'' + modalId + '\');' +
+            'm.scrollLeft=Number(this.dataset.sl)-dx;m.scrollTop=Number(this.dataset.st)-dy;';
+
+        var fnDragEnd = 'if(this.dataset.dragging===\'1\'){this.dataset.dragging=\'0\';this.style.cursor=this.classList.contains(\'zoomed\')?\'grab\':\'zoom-in\';}';
+
+        var escListener = '<script>(function(){if(window.__zoomEscBound)return;window.__zoomEscBound=true;document.addEventListener(\'keydown\',function(e){if(e.key===\'Escape\'){var openModals=document.querySelectorAll(\'.zoom-modal.open\');openModals.forEach(function(m){m.classList.remove(\'open\');m.classList.remove(\'is-zoomed\');m.querySelectorAll(\'.zoom-img\').forEach(function(i){i.classList.remove(\'zoomed\');});m.querySelectorAll(\'.zoom-ctrl:not(.zoom-close)\').forEach(function(b){b.textContent=\'🔍 Zoom +\';});});if(openModals.length)document.body.style.overflow=\'\';}});})();<\/script>';
 
         codeFinal = '<div id="' + uid + '" style="font-family: \'Open Sans\', sans-serif; background: transparent; padding: 0; width: 100%; box-sizing: border-box; margin: 16px 0;">\n' +
             '  <style>\n' +
             '    *:has(> #' + uid + '):not(#previewStage) { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }\n' +
             '    #' + uid + ' .thumb-box { position: relative; display: inline-block; cursor: zoom-in; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; max-width: 100%; background: #fff; }\n' +
             '    #' + uid + ' .thumb-img { width: 100%; max-width: 800px; max-height: 75vh; object-fit: contain; height: auto; display: block; }\n' +
-            '    #' + uid + ' .thumb-badge { position: absolute; bottom: 10px; right: 10px; background: rgba(13,52,109,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px; pointer-events: none; }\n' +
+            '    #' + uid + ' .thumb-badge { position: absolute; bottom: 14px; right: 28px; background: rgba(13,52,109,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px; pointer-events: none; }\n' +
             '    #' + uid + ' .img-caption { font-size: 11px; font-style: italic; color: #555; margin-top: 6px; text-align: right; max-width: 800px; margin-left: auto; margin-right: auto; }\n' +
             '    #' + uid + ' .zoom-modal { display: none; position: fixed; z-index: 999999; inset: 0; width: 100vw; height: 100dvh; background: rgba(0,0,0,0.92); overflow: auto; -webkit-overflow-scrolling: touch; }\n' +
             '    #' + uid + ' .zoom-modal.open { display: block; }\n' +
@@ -343,12 +365,15 @@ function genererEtCopier() {
             '    #' + uid + ' .zoom-ctrl { background: rgba(255,255,255,0.92); color: #111; border: none; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }\n' +
             '    #' + uid + ' .zoom-close { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }\n' +
             '    #' + uid + ' .zoom-stage { min-height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; padding: 56px 16px 24px; box-sizing: border-box; }\n' +
-            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; transition: all 0.2s ease; }\n' +
-            '    #' + uid + ' .zoom-img.zoomed:not(.is-portrait) { max-width: none !important; max-height: none !important; width: 1400px; cursor: zoom-out; }\n' +
-            '    #' + uid + ' .zoom-img.zoomed.is-portrait { max-width: none !important; max-height: 165vh !important; width: auto !important; cursor: zoom-out; }\n' +
+            '    #' + uid + ' .zoom-modal.is-zoomed .zoom-stage { display: block; width: max-content; min-width: 100%; padding: 64px 24px 32px; }\n' +
+            '    #' + uid + ' .zoom-img { max-width: 94vw; max-height: 86vh; width: auto; height: auto; display: block; border-radius: 4px; cursor: zoom-in; user-select: none; transition: all 0.2s ease; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed:not(.is-portrait) { max-width: none !important; max-height: none !important; width: 1400px; margin: 0 auto; cursor: grab; }\n' +
+            '    #' + uid + ' .zoom-img.zoomed.is-portrait { max-width: none !important; max-height: 165vh !important; width: auto !important; margin: 0 auto; cursor: grab; }\n' +
             '    @media (max-width: 640px) {\n' +
-            '      #' + uid + ' .zoom-img:not(.zoomed):not(.is-portrait) { max-width: none; width: 135vw; }\n' +
-            '      #' + uid + ' .zoom-img:not(.zoomed).is-portrait { max-width: 92vw; max-height: 82vh; width: auto; }\n' +
+            '      #' + uid + ' .thumb-badge { bottom: 12px; right: 22px; }\n' +
+            '      #' + uid + ' .zoom-stage { display: block; width: max-content; min-width: 100%; padding: 64px 16px 24px; }\n' +
+            '      #' + uid + ' .zoom-img:not(.zoomed):not(.is-portrait) { max-width: none; width: 135vw; margin: 0 auto; }\n' +
+            '      #' + uid + ' .zoom-img:not(.zoomed).is-portrait { max-width: 92vw; max-height: 82vh; width: auto; margin: 0 auto; }\n' +
             '    }\n' +
             '  </style>\n' +
             '  <div style="text-align:center;">\n' +
@@ -364,7 +389,7 @@ function genererEtCopier() {
             '      <button type="button" class="zoom-ctrl zoom-close" aria-label="Fermer" onclick="' + fnClose + '">&times;</button>\n' +
             '    </div>\n' +
             '    <div class="zoom-stage">\n' +
-            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onclick="' + fnToggleZoom + '" />\n' +
+            '      <img id="' + imgZoomId + '" src="' + escapeAttr(imgUrl) + '" alt="' + escapeAttr(imgAlt) + '" class="zoom-img" oncontextmenu="return false;" ondragstart="return false;" onmousedown="' + fnDragStart + '" onmousemove="' + fnDragMove + '" onmouseup="' + fnDragEnd + '" onmouseleave="' + fnDragEnd + '" onclick="' + fnToggleZoom + '" />\n' +
             '    </div>\n' +
             '  </div>\n' +
             '  ' + escListener + '\n' +
